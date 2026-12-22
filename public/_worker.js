@@ -122,7 +122,7 @@ async function quiz(request, url, db) {
 }
 
 // Notificaciones push (Web Push, RFC 8291 + VAPID RFC 8292)
-var pushTopics = ["quiz", "galeria"];
+var pushTopics = ["quiz", "galeria", "autobus"];
 var pushHosts = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
 var pushBatch = 30;
 var pushReply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -258,9 +258,10 @@ async function pushSummary(db) {
   await ensurePushTable(db);
   const row = await db.prepare(`SELECT COUNT(*) AS total,
     SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='quiz')) AS quiz,
-    SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='galeria')) AS galeria
+    SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='galeria')) AS galeria,
+    SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='autobus')) AS autobus
     FROM push_subscriptions`).first();
-  return { notifications: { total: row.total || 0, quiz: row.quiz || 0, galeria: row.galeria || 0 } };
+  return { notifications: { total: row.total || 0, quiz: row.quiz || 0, galeria: row.galeria || 0, autobus: row.autobus || 0 } };
 }
 async function pushBroadcast(request, env) {
   const keys = vapidKeys(env);

@@ -220,10 +220,10 @@ function renderAttendance(data) {
 }
 
 function renderNotifications(data) {
-  const counts = data.notifications ?? {total:0, quiz:0, galeria:0};
+  const counts = data.notifications ?? {total:0, quiz:0, galeria:0, autobus:0};
   const grid = document.createElement('div');
   grid.className = 'admin-overview';
-  for (const [label,total] of [['Avisos activados',counts.total],['Esperan el quiz',counts.quiz],['Esperan la galería',counts.galeria]]) {
+  for (const [label,total] of [['Avisos activados',counts.total],['Esperan el quiz',counts.quiz],['Esperan la galería',counts.galeria],['Esperan el autobús',counts.autobus ?? 0]]) {
     const tile = document.createElement('div');
     tile.className = 'admin-metric';
     tile.append(text('strong',total),text('span',label));
@@ -235,6 +235,7 @@ function renderNotifications(data) {
     <label>A quién<select name="topic">
       <option value="galeria">Quienes esperan la galería</option>
       <option value="quiz">Quienes esperan el quiz</option>
+      <option value="autobus">Quienes esperan los horarios del autobús</option>
       <option value="todos">Todos los que activaron avisos</option>
     </select></label>
     <label>Título<input name="title" maxlength="80" required placeholder="¡La galería ya está aquí!"></label>
@@ -243,11 +244,11 @@ function renderNotifications(data) {
     <div class="actions"><button type="submit">Enviar aviso</button></div>
     <p role="status"></p>`;
   const feedback = form.querySelector('[role=status]');
-  const pages = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', todos:'/extras'};
+  const pages = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', autobus:'/como-llegar', todos:'/'};
   form.onsubmit = async event => {
     event.preventDefault();
     const topic = form.elements.topic.value;
-    const audience = {galeria:counts.galeria, quiz:counts.quiz, todos:counts.total}[topic];
+    const audience = {galeria:counts.galeria, quiz:counts.quiz, autobus:counts.autobus, todos:counts.total}[topic];
     if (!audience) { feedback.textContent = 'Nadie ha activado avisos para esa opción todavía.'; return; }
     if (!window.confirm(`Se enviará el aviso a ${audience} ${audience === 1 ? 'dispositivo' : 'dispositivos'}. ¿Continuar?`)) return;
     const submit = form.querySelector('[type=submit]');

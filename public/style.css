@@ -1322,3 +1322,8 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .extras-soon [data-notify] { margin-top: 1rem; }
 .extras-soon [data-notify]:disabled { opacity: 1; background: #c6dfcb; color: #23392d; border-color: #c6dfcb; }
 .extras-soon-status:not(:empty) { margin-top: .9rem; font-size: .95rem; }
+/* Aviso de horarios del autobús (Lugar) */
+.bus-notify { margin: .2rem 0 1rem; padding: .9rem 1rem; border: 1px dashed var(--sage); border-radius: .8rem; }
+.bus-notify p { margin: 0 0 .7rem; }
+.bus-notify [data-notify]:disabled { opacity: 1; background: #c6dfcb; color: #23392d; border-color: #c6dfcb; }
+.bus-notify-status:not(:empty) { margin: .7rem 0 0; font-size: .92rem; }

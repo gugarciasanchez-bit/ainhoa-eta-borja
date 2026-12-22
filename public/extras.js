@@ -1,3 +1,5 @@
+import {proximamente, setupNotifyButton} from '/avisos.js?v=1';
+
 const questions = [
   ['¿Cuándo nos conocimos?', ['6 de abril de 2013', '19 de junio de 2016', '2 de enero de 2020'], 0],
   ['¿En qué año llegó nuestro primer hogar?', ['2019', '2022', '2025'], 1],
@@ -9,8 +11,6 @@ const questions = [
 
 const heading = (eyebrow, title) => `<div class="page-title"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div>`;
 const back = '<a class="extras-back" href="/extras">Volver a Extras</a>';
-// Cambia a true cuando cada sección esté lista (y avisa desde el panel de administración).
-const disponible = {quiz: false, galeria: false};
 
 const apps = [
   {href: '/fotomaton', label: 'Fotomatón', className: 'extras-app-camera',
@@ -23,7 +23,7 @@ const apps = [
 
 export function renderExtras(root, view) {
   if (view === 'quiz') {
-    if (!disponible.quiz) return renderComingSoon(root, 'quiz', 'NUESTRA HISTORIA', '¿Cuánto nos conoces?');
+    if (proximamente.includes('quiz')) return renderComingSoon(root, 'quiz', 'NUESTRA HISTORIA', '¿Cuánto nos conoces?');
     renderQuiz(root);
     requestJSON('/api/quiz/status').then(({enabled})=>{
       if (enabled && root.isConnected) renderRankedQuiz(root);
@@ -38,17 +38,6 @@ export function renderExtras(root, view) {
     </ul>`;
 }
 
-const avisosKey = 'ab-avisos';
-// Una sola activación sirve para todo lo que aún está «Próximamente».
-const pendingTopics = () => Object.keys(disponible).filter(topic => !disponible[topic]);
-const subscribeTopics = (subscription, topics) =>
-  requestJSON('/api/notificaciones', {subscription: subscription.toJSON(), topics});
-const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const keyBytes = value => {
-  const text = atob(value.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((value.length + 3) % 4));
-  return Uint8Array.from(text, ch => ch.charCodeAt(0));
-};
-
 function renderComingSoon(root, topic, eyebrow, title) {
   root.innerHTML = heading(eyebrow, title) + back +
     `<section class="extras-panel extras-soon">
@@ -58,64 +47,7 @@ function renderComingSoon(root, topic, eyebrow, title) {
       <button type="button" data-notify>Activar notificaciones</button>
       <p class="extras-soon-status" role="status"></p>
     </section>`;
-  const button = root.querySelector('[data-notify]');
-  const status = root.querySelector('[role=status]');
-  const done = () => {
-    button.textContent = 'Notificaciones activadas';
-    button.disabled = true;
-    status.textContent = 'Te avisaremos en cuanto esté disponible.';
-  };
-  if (!pushSupported()) {
-    button.hidden = true;
-    status.textContent = 'Este navegador no permite notificaciones. En el móvil, abre la invitación desde el icono AB de tu pantalla de inicio.';
-    return;
-  }
-  if (Notification.permission === 'denied') {
-    button.hidden = true;
-    status.textContent = 'Has bloqueado las notificaciones. Puedes activarlas en los ajustes de tu móvil o navegador.';
-    return;
-  }
-  // Si ya se activaron en otra página, se muestra como activado y se apunta también a esta sección.
-  if (Notification.permission === 'granted') {
-    navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(async subscription => {
-      if (!subscription || !root.isConnected) return;
-      done();
-      let saved = [];
-      try { saved = JSON.parse(localStorage.getItem(avisosKey) || '[]'); } catch {}
-      const missing = [topic, ...pendingTopics()].filter((t, i, all) => all.indexOf(t) === i && !saved.includes(t));
-      if (!missing.length) return;
-      await subscribeTopics(subscription, missing);
-      try { localStorage.setItem(avisosKey, JSON.stringify([...saved, ...missing])); } catch {}
-    }).catch(() => {});
-  }
-  button.onclick = async () => {
-    button.disabled = true;
-    status.textContent = 'Activando…';
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        status.textContent = permission === 'denied'
-          ? 'Has bloqueado las notificaciones. Puedes activarlas en los ajustes de tu móvil o navegador.'
-          : 'No se han activado las notificaciones.';
-        button.disabled = false;
-        return;
-      }
-      const {publicKey} = await requestJSON('/api/notificaciones/clave');
-      const registration = await navigator.serviceWorker.ready;
-      let subscription = await registration.pushManager.getSubscription();
-      if (!subscription) {
-        subscription = await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes(publicKey)});
-      }
-      const topics = [topic, ...pendingTopics()].filter((t, i, all) => all.indexOf(t) === i);
-      await subscribeTopics(subscription, topics);
-      try { localStorage.setItem(avisosKey, JSON.stringify(topics)); } catch {}
-      if (root.isConnected) done();
-    } catch {
-      if (!root.isConnected) return;
-      status.textContent = 'No hemos podido activar las notificaciones. Inténtalo de nuevo en un rato.';
-      button.disabled = false;
-    }
-  };
+  setupNotifyButton(root.querySelector('[data-notify]'), root.querySelector('[role=status]'), topic);
 }
 
 function renderRankedQuiz(root) {

@@ -19,6 +19,10 @@ if(i===3){
   app.innerHTML = venuePage;
   stopVenueFilms = setupVenueFilms();
   setupVenuePhotos();
+  const busNotify = app.querySelector('.bus-notify');
+  import('/avisos.js?v=1').then(({setupNotifyButton})=>{
+    if (busNotify.isConnected) setupNotifyButton(busNotify.querySelector('[data-notify]'), busNotify.querySelector('[role=status]'), 'autobus', 'Te avisaremos cuando estén disponibles.');
+  }).catch(()=>{});
 }
 if(i===4){
   app.innerHTML = title('RESERVA TU PAPEL', 'Confirmar asistencia') + attendanceForm;
@@ -209,7 +213,7 @@ if(i===5 || i===8 || i===9){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery'}[i];
-  import('/extras.js?v=19').then(({renderExtras})=>{
+  import('/extras.js?v=20').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -467,11 +471,15 @@ const venuePage = `
         <div class="paper venue-travel-info">
           <h3>Baserri Pagaigoikoa</h3>
           <p>Muxika, Bizkaia</p>
-          <p>Ceremonia civil y celebración en el mismo recinto.</p>
           <a class="button" href="/boda.ics" download>Guardar la boda en el calendario</a>
           <hr>
           <h3>El autobús</h3>
-          <p>Puntos de salida, horarios y regreso: pendientes de confirmar.</p>
+          <p>Puntos de salida, horarios y regreso:</p>
+          <div class="bus-notify">
+            <p>Activa las notificaciones para recibir un aviso cuando estén disponibles.</p>
+            <button type="button" data-notify>Activar notificaciones</button>
+            <p class="bus-notify-status" role="status"></p>
+          </div>
           <p>Podéis indicar vuestro interés en el formulario de asistencia.</p>
           <a class="button" href="/confirmar">Confirmar asistencia</a>
         </div>

@@ -21,14 +21,14 @@ if (standalone.addEventListener) standalone.addEventListener('change', () => loc
 if (!isMobile || isInstalled) {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = '/style.css?v=112';
+  sheet.href = '/style.css?v=113';
   document.head.append(sheet);
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
   window.applyWeddingLanguage?.();
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=112';
+  appScript.src = '/app.js?v=113';
   document.body.append(appScript);
 } else {
   document.querySelector('#guide').textContent = 'Añade la invitación a tu pantalla de inicio y ábrela desde el icono AB.';
