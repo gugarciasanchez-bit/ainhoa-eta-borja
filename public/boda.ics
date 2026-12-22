@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Ainhoa y Borja//Boda//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:boda-ainhoa-borja-20270619@chatgpt.site
+DTSTAMP:20261214T130000Z
+DTSTART;VALUE=DATE:20270619
+DTEND;VALUE=DATE:20270620
+SUMMARY:Boda de Ainhoa y Borja
+LOCATION:Baserri Pagaigoikoa\, Muxika\, Bizkaia
+URL:https://ainhoa-eta-borja.cuddlybutterfly32.chatgpt.site/
+END:VEVENT
+END:VCALENDAR
