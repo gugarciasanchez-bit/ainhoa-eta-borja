@@ -38,7 +38,11 @@ export function renderExtras(root, view) {
     </ul>`;
 }
 
-const topicKey = topic => 'ab-avisos-' + topic;
+const avisosKey = 'ab-avisos';
+// Una sola activación sirve para todo lo que aún está «Próximamente».
+const pendingTopics = () => Object.keys(disponible).filter(topic => !disponible[topic]);
+const subscribeTopics = (subscription, topics) =>
+  requestJSON('/api/notificaciones', {subscription: subscription.toJSON(), topics});
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const keyBytes = value => {
   const text = atob(value.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((value.length + 3) % 4));
@@ -71,11 +75,19 @@ function renderComingSoon(root, topic, eyebrow, title) {
     status.textContent = 'Has bloqueado las notificaciones. Puedes activarlas en los ajustes de tu móvil o navegador.';
     return;
   }
-  navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(subscription => {
-    let saved = false;
-    try { saved = localStorage.getItem(topicKey(topic)) === '1'; } catch {}
-    if (subscription && saved && Notification.permission === 'granted' && root.isConnected) done();
-  }).catch(() => {});
+  // Si ya se activaron en otra página, se muestra como activado y se apunta también a esta sección.
+  if (Notification.permission === 'granted') {
+    navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(async subscription => {
+      if (!subscription || !root.isConnected) return;
+      done();
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem(avisosKey) || '[]'); } catch {}
+      const missing = [topic, ...pendingTopics()].filter((t, i, all) => all.indexOf(t) === i && !saved.includes(t));
+      if (!missing.length) return;
+      await subscribeTopics(subscription, missing);
+      try { localStorage.setItem(avisosKey, JSON.stringify([...saved, ...missing])); } catch {}
+    }).catch(() => {});
+  }
   button.onclick = async () => {
     button.disabled = true;
     status.textContent = 'Activando…';
@@ -94,8 +106,9 @@ function renderComingSoon(root, topic, eyebrow, title) {
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes(publicKey)});
       }
-      await requestJSON('/api/notificaciones', {subscription: subscription.toJSON(), topic});
-      try { localStorage.setItem(topicKey(topic), '1'); } catch {}
+      const topics = [topic, ...pendingTopics()].filter((t, i, all) => all.indexOf(t) === i);
+      await subscribeTopics(subscription, topics);
+      try { localStorage.setItem(avisosKey, JSON.stringify(topics)); } catch {}
       if (root.isConnected) done();
     } catch {
       if (!root.isConnected) return;

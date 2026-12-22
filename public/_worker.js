@@ -240,13 +240,16 @@ async function notifications(request, url, env) {
       else await db.prepare("UPDATE push_subscriptions SET topics=?,updated_at=? WHERE endpoint=?").bind(JSON.stringify([...topics]), Date.now(), subscription.endpoint).run();
       return pushReply({ ok: true, topics: [...topics] });
     }
-    if (!topic) return pushReply({ ok: false }, 400);
-    topics.add(topic);
+    const requested = Array.isArray(input?.topics) ? input.topics.filter((t) => pushTopics.includes(t)) : topic ? [topic] : [];
+    if (!requested.length) return pushReply({ ok: false }, 400);
     const now = Date.now();
-    await db.prepare(`INSERT INTO push_subscriptions (endpoint,p256dh,auth,topics,created_at,updated_at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,topics=excluded.topics,updated_at=excluded.updated_at`)
-      .bind(subscription.endpoint, subscription.p256dh, subscription.auth, JSON.stringify([...topics]), now, now).run();
-    return pushReply({ ok: true, topics: [...topics] });
+    // Une los temas en la propia consulta para que dos peticiones a la vez no se pisen.
+    const row = await db.prepare(`INSERT INTO push_subscriptions (endpoint,p256dh,auth,topics,created_at,updated_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at,
+        topics=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(push_subscriptions.topics) UNION SELECT value FROM json_each(excluded.topics)))
+      RETURNING topics`)
+      .bind(subscription.endpoint, subscription.p256dh, subscription.auth, JSON.stringify([...new Set(requested)]), now, now).first("topics");
+    return pushReply({ ok: true, topics: JSON.parse(row) });
   } catch (error) {
     return pushReply({ ok: false }, error instanceof RangeError ? 413 : error instanceof SyntaxError ? 400 : 500);
   }
