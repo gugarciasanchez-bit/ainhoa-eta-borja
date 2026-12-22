@@ -10,3 +10,13 @@ Web de la boda: https://www.ainhoaetaborja.es
 
 Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 `CLOUDFLARE_API_TOKEN` (permiso de cuenta Cloudflare Pages: Edit).
+
+## Extras
+
+- `public/extras.js`: menú de Extras. En `disponible` se activan el quiz y la galería
+  (mientras estén en `false` muestran «Próximamente» con el botón de avisos).
+- Avisos (notificaciones push): los invitados se apuntan desde «Próximamente».
+  Desde `/admin` › Avisos se ve cuántos esperan cada sección y se envía el aviso.
+- Las claves de los avisos se crean una vez con la Action «Configurar notificaciones»
+  (Actions › Configurar notificaciones › Run workflow) y quedan guardadas en Cloudflare
+  como `VAPID_PRIVATE_JWK`.

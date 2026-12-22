@@ -1,5 +1,3 @@
-import {preparePhoto} from '/extras.js?v=4';
-
 const element = id => document.getElementById(id);
 const login = element('login');
 const panel = element('panel');
@@ -9,13 +7,8 @@ const more = element('more');
 const confirm = element('confirm');
 confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
-const titles = {overview:'Resumen de la boda',posts:'Publicaciones de ABstagram',profiles:'Perfiles',confirmations:'Confirmaciones de asistencia'};
-const sides = {borja:'Borja',ainhoa:'Ainhoa',both:'De los dos',crasher:'Me he colado'};
-const relations = {family:'Familia',friends:'Amigos',work:'Compañeros de trabajo',other:'Otra relación'};
-const attendanceState = {yes:'Asiste',no:'No asiste',unsure:'Sin decidir'};
+const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',notifications:'Avisos a invitados'};
 const fold = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-let profileFilter = '';
-let profileSearch = '';
 let key = sessionStorage.getItem('wedding-admin-key') || '';
 let generation = 0;
 let loading = false;
@@ -74,83 +67,12 @@ function sheetLink() {
   return node;
 }
 
-function profileForm(item) {
-  const editor=element('profile-editor');
-  const form=element('edit-profile');
-  const feedback=form.querySelector('[role=status]');
-  feedback.textContent='';
-  form.elements.name.value=item.name;
-  form.elements.bio.value=item.bio || '';
-  for (const [field,choices] of [['invitedBy',{borja:sides.borja,ainhoa:sides.ainhoa}],['relationship',relations]]) {
-    const select=form.elements[field];
-    select.replaceChildren(new Option('Sin indicar',''),...Object.entries(choices).map(([id,label])=>new Option(label,id)));
-    select.value=Object.hasOwn(choices,item[field]) ? item[field] : '';
-  }
-  element('cancel-edit').onclick=()=>editor.close();
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    const values=Object.fromEntries(new FormData(form));
-    if ([values.invitedBy,values.relationship,values.bio.trim()].filter(Boolean).length % 3 !== 0) {
-      feedback.textContent='Completa la parte, la relación y la descripción, o deja esos tres campos en blanco.';
-      return;
-    }
-    const save=form.querySelector('[type=submit]');
-    save.disabled=true;
-    try {
-      await request('profiles/'+item.id,'POST',values);
-      editor.close();
-      await load('profiles');
-      status.textContent='Perfil guardado.';
-    } catch { feedback.textContent='No se ha podido guardar el perfil.'; }
-    finally { save.disabled=false; }
-  };
-  editor.showModal();
-}
-
 function searchBox(label) {
   const input=document.createElement('input');
   input.type='search';
   input.placeholder=label;
   input.setAttribute('aria-label',label);
   return input;
-}
-
-function renderProfiles(data) {
-  const toolbar=document.createElement('section');
-  const search=searchBox('Buscar perfiles');
-  const filter=document.createElement('select');
-  filter.setAttribute('aria-label','Filtrar perfiles');
-  filter.replaceChildren(new Option('Activos',''),new Option('Completos','complete'),new Option('Incompletos','pending'),
-    new Option('Nombres repetidos','duplicates'),new Option('Eliminados','archived'));
-  search.value=profileSearch;
-  filter.value=profileFilter;
-  toolbar.className='attendance-toolbar';
-  toolbar.append(filter,search);
-  const cards=document.createElement('div');
-  cards.className='attendance-cards';
-  const tally=new Map();
-  for (const item of data.items) {
-    if (item.archivedAt) continue;
-    const name=fold(item.name).trim();
-    tally.set(name,(tally.get(name) || 0)+1);
-  }
-  function paint() {
-    profileSearch=search.value;
-    profileFilter=filter.value;
-    const term=fold(profileSearch).trim();
-    const visible=data.items.filter(item=>{
-      if (!!item.archivedAt !== (profileFilter==='archived')) return false;
-      if (profileFilter==='complete' && !item.invitedBy) return false;
-      if (profileFilter==='pending' && item.invitedBy) return false;
-      if (profileFilter==='duplicates' && tally.get(fold(item.name).trim())<2) return false;
-      return [item.name,sides[item.invitedBy],relations[item.relationship]].some(value=>fold(value).includes(term));
-    });
-    cards.replaceChildren(...visible.map(item=>makeCard('profiles',item)));
-    if (!visible.length) cards.append(text('p','No hay perfiles con ese filtro.'));
-  }
-  search.oninput=filter.onchange=paint;
-  items.append(toolbar,cards);
-  paint();
 }
 
 function openResetDialog() {
@@ -212,9 +134,7 @@ function renderOverview(summary,attendance) {
     ['Solicitan autobús', yes.filter(item=>item.bus==='Sí').length, 'confirmations'],
     ['Solicitan alojamiento', yes.filter(item=>item.stay==='Sí').length, 'confirmations'],
     ['Dietas especiales', yes.filter(item=>item.diet==='Sí').length, 'confirmations'],
-    ['Perfiles completos', summary.completed, 'profiles'],
-    ['Perfiles incompletos', summary.pending, 'profiles'],
-    ['Perfiles eliminados', summary.archived, 'profiles'],
+    ['Avisos activados', summary.notifications?.total ?? 0, 'notifications'],
   ];
   for (const [label,total,section] of metrics) {
     if (section==='confirmations' && !attendance) continue;
@@ -249,84 +169,7 @@ function makeCard(section, item) {
     } finally { control.disabled = false; }
   }
 
-  if (section === 'posts') {
-    const photo = document.createElement('img');
-    photo.alt = 'Foto de la publicación';
-    photo.loading = 'lazy';
-    photo.src = '/api/abstagram/photo/' + item.id;
-    card.append(photo,text('h3',item.author),text('p',item.caption));
-    actions.append(button('Borrar publicación',event=>remove(event.currentTarget,'posts/'+item.id,
-      'Se borrarán la foto, el texto, los comentarios y los me gusta de esta publicación.',undefined,()=>card.remove()),'danger'));
-  } else if (section === 'profiles') {
-    card.append(text('h3',item.name));
-    card.append(text('p',[
-      item.archivedAt ? 'Eliminado' : item.invitedBy ? 'Perfil completo' : 'Perfil incompleto',
-      attendanceState[item.attendance] ?? (item.canPost ? 'Asistencia confirmada' : ''),
-      item.posts===1 ? '1 publicación' : item.posts+' publicaciones',
-    ].filter(Boolean).join(' · ')));
-    const detail=[sides[item.invitedBy],relations[item.relationship]].filter(Boolean).join(' · ');
-    if (detail) card.append(text('p',detail));
-    if (item.bio) card.append(text('p',item.bio));
-    if (item.archivedAt) {
-      actions.append(button('Restaurar perfil',async event=>{
-        const control=event.currentTarget;
-        control.disabled=true;
-        try {
-          await request('profiles/'+item.id,'POST',{restore:true});
-          await load('profiles');
-          status.textContent='Perfil restaurado.';
-        } catch { status.textContent='No se ha podido restaurar el perfil.'; }
-        finally { control.disabled=false; }
-      }));
-      card.append(actions);
-      return card;
-    }
-    const photo = document.createElement('img');
-    photo.className = 'avatar';
-    photo.alt = 'Foto de perfil';
-    const path = 'profiles/'+item.id+'/photo';
-    const removeAvatar = button('Quitar foto',event=>remove(event.currentTarget,path,'Se borrará la foto de este perfil.',undefined,()=>{
-      photo.removeAttribute('src');
-      photo.hidden = true;
-      removeAvatar.hidden = true;
-    }),'danger');
-    photo.hidden = removeAvatar.hidden = !item.hasAvatar;
-    async function showPhoto() {
-      const response = await request(path);
-      const url = URL.createObjectURL(await response.blob());
-      photo.addEventListener('load',()=>URL.revokeObjectURL(url),{once:true});
-      photo.addEventListener('error',()=>URL.revokeObjectURL(url),{once:true});
-      photo.src = url;
-      photo.hidden = removeAvatar.hidden = false;
-    }
-    if (item.hasAvatar) showPhoto().catch(()=>{photo.hidden=true;});
-    const file = document.createElement('input');
-    file.type = 'file';
-    file.accept = 'image/*';
-    file.setAttribute('aria-label','Elegir foto de perfil');
-    file.hidden = true;
-    const upload = button('Añadir o cambiar foto',()=>file.click());
-    file.onchange = async () => {
-      const selected = file.files[0];
-      if (!selected) return;
-      upload.disabled = removeAvatar.disabled = true;
-      try {
-        await request(path,'POST',{photo:await preparePhoto(selected)});
-        await showPhoto();
-        status.textContent = 'Foto de perfil guardada.';
-      } catch {
-        status.textContent = 'No se ha podido guardar la foto.';
-      } finally {
-        upload.disabled = removeAvatar.disabled = false;
-        file.value = '';
-      }
-    };
-    card.append(photo);
-    actions.append(button('Editar perfil',()=>profileForm(item)),file,upload,removeAvatar,
-      button('Eliminar perfil',event=>remove(event.currentTarget,'profiles/'+item.id,
-        'Se retirará el perfil de '+item.name+' y se cerrará su acceso a ABstagram. Su confirmación y sus publicaciones se conservarán. Puedes restaurar el perfil desde Eliminados.',
-        undefined,()=>load('profiles')),'danger'));
-  } else {
+  {
     card.append(text('h3',item.name),text('p',[item.attendance,item.phone,item.date].filter(Boolean).join(' · ')));
     const indicators=[item.bus==='Sí'?'Autobús':null,item.stay==='Sí'?'Alojamiento':null,item.diet==='Sí'?'Dieta especial':null].filter(Boolean);
     if (indicators.length) card.append(text('p',indicators.join(' · ')));
@@ -376,6 +219,62 @@ function renderAttendance(data) {
   paint();
 }
 
+function renderNotifications(data) {
+  const counts = data.notifications ?? {total:0, quiz:0, galeria:0};
+  const grid = document.createElement('div');
+  grid.className = 'admin-overview';
+  for (const [label,total] of [['Avisos activados',counts.total],['Esperan el quiz',counts.quiz],['Esperan la galería',counts.galeria]]) {
+    const tile = document.createElement('div');
+    tile.className = 'admin-metric';
+    tile.append(text('strong',total),text('span',label));
+    grid.append(tile);
+  }
+  const form = document.createElement('form');
+  form.className = 'admin-notify';
+  form.innerHTML = `<h3>Enviar un aviso</h3>
+    <label>A quién<select name="topic">
+      <option value="galeria">Quienes esperan la galería</option>
+      <option value="quiz">Quienes esperan el quiz</option>
+      <option value="todos">Todos los que activaron avisos</option>
+    </select></label>
+    <label>Título<input name="title" maxlength="80" required placeholder="¡La galería ya está aquí!"></label>
+    <label>Mensaje<textarea name="body" maxlength="240" rows="3" placeholder="Entra en Extras para ver las fotos de la boda."></textarea></label>
+    <p class="muted">Al tocar el aviso se abrirá la sección elegida. Envíalo solo cuando esa sección ya esté publicada en la web.</p>
+    <div class="actions"><button type="submit">Enviar aviso</button></div>
+    <p role="status"></p>`;
+  const feedback = form.querySelector('[role=status]');
+  const pages = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', todos:'/extras'};
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const topic = form.elements.topic.value;
+    const audience = {galeria:counts.galeria, quiz:counts.quiz, todos:counts.total}[topic];
+    if (!audience) { feedback.textContent = 'Nadie ha activado avisos para esa opción todavía.'; return; }
+    if (!window.confirm(`Se enviará el aviso a ${audience} ${audience === 1 ? 'dispositivo' : 'dispositivos'}. ¿Continuar?`)) return;
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    let sent = 0, failed = 0, removed = 0, after = '';
+    try {
+      do {
+        feedback.textContent = `Enviando… ${sent} enviados`;
+        const result = await (await request('notificaciones','POST',{
+          topic, title: form.elements.title.value, body: form.elements.body.value, url: pages[topic], after,
+        })).json();
+        if (!result.ok) throw new Error(result.reason || 'send');
+        sent += result.sent; failed += result.failed; removed += result.removed;
+        after = result.next;
+      } while (after);
+      feedback.textContent = `Aviso enviado a ${sent} ${sent === 1 ? 'dispositivo' : 'dispositivos'}.` +
+        (failed ? ` ${failed} no se pudieron entregar${removed ? ` (${removed} ya no existían y se han quitado de la lista)` : ''}.` : '');
+      form.elements.title.value = form.elements.body.value = '';
+    } catch (error) {
+      feedback.textContent = error.message === 'keys'
+        ? 'Las notificaciones aún no están configuradas en Cloudflare.'
+        : `No se ha podido terminar el envío (${sent} enviados).`;
+    } finally { submit.disabled = false; }
+  };
+  items.append(grid, form);
+}
+
 async function load(section, append = false) {
   if (append && loading) return;
   const current = ++generation;
@@ -389,20 +288,18 @@ async function load(section, append = false) {
   more.hidden = true;
   status.textContent = 'Cargando…';
   try {
-    const query = append && cursor ? '?' + new URLSearchParams({[section==='posts'?'before':'after']:cursor}) : '';
-    const data = await (await request(section+query)).json();
+    const data = await (await request(section === 'notifications' ? 'overview' : section)).json();
     if (current !== generation) return;
     if (section === 'overview') {
       const attendance=await request('confirmations').then(response=>response.json()).catch(()=>null);
       if (current !== generation) return;
       renderOverview(data,attendance);
     } else if (section === 'confirmations') renderAttendance(data);
-    else if (section === 'profiles') renderProfiles(data);
-    else data.items.forEach(item=>items.append(makeCard(section,item)));
+    else if (section === 'notifications') renderNotifications(data);
     cursor = data.items?.at(-1)?.id;
     more.hidden = !data.more;
     more.onclick = ()=>load(section,true);
-    status.textContent = section === 'posts' && !data.items.length ? 'No hay registros.' : '';
+    status.textContent = '';
     login.hidden = true;
     panel.hidden = false;
     sessionStorage.setItem('wedding-admin-key',key);

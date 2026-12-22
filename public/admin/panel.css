@@ -69,9 +69,9 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
   inset: auto auto calc(.65rem + env(safe-area-inset-bottom, 0px)) 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .18rem;
-  width: min(36rem, calc(100% - 1rem));
+  width: min(28rem, calc(100% - 1rem));
   padding: .35rem;
   background: #fffefa;
   border: 1px solid #cbd6cc;
@@ -112,3 +112,10 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
 #reset-form { display: grid; }
 #reset-form label { display: grid; }
 #reset-form [role=status]:empty { display: none; }
+
+/* Avisos a invitados */
+.admin-notify { margin-bottom: 6rem; display: grid; grid-column: 1 / -1; gap: .75rem; align-items: stretch; max-width: 36rem; background: #fffefa; border: 1px solid #cbd6cc; padding: 1.1rem; }
+.admin-notify h3 { margin: 0; font: bold 1.25rem Georgia, serif; }
+.admin-notify label { display: grid; gap: .3rem; font-weight: 600; }
+.admin-notify :is(input, select, textarea) { font: inherit; padding: .6rem; border: 1px solid #cbd6cc; border-radius: .4rem; background: #fff; }
+.admin-notify .muted { margin: 0; font-size: .9rem; color: #5a6b66; }

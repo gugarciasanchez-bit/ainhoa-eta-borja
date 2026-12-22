@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Administración · Ainhoa y Borja</title>
-  <link rel="stylesheet" href="/admin/panel.css?v=5">
-  <script type="module" src="/admin/panel.js?v=6"></script>
+  <link rel="stylesheet" href="/admin/panel.css?v=6">
+  <script type="module" src="/admin/panel.js?v=7"></script>
 </head>
 <body>
   <main>
@@ -25,27 +25,15 @@
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button type="button" data-section="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Resumen</span></button>
         <button type="button" data-section="confirmations"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>Confirmaciones</span></button>
-        <button type="button" data-section="profiles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg><span>Perfiles</span></button>
-        <button type="button" data-section="posts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M6.5 8h1"/></svg><span>ABstagram</span></button>
+        <button type="button" data-section="notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a2 2 0 0 1 2 2v.7A6 6 0 0 1 18 11v4l2 2.5H4L6 15v-4a6 6 0 0 1 4-5.3V5a2 2 0 0 1 2-2Z"/><path d="M9.8 20a2.3 2.3 0 0 0 4.4 0"/></svg><span>Avisos</span></button>
       </nav>
     </section>
     <p id="status" role="status"></p>
   </main>
-  <dialog id="profile-editor" aria-labelledby="profile-title">
-    <form id="edit-profile">
-      <h2 id="profile-title">Editar perfil</h2>
-      <label>Nombre y apellidos<input name="name" maxlength="200" required></label>
-      <label>De parte de quién viene<select name="invitedBy"></select></label>
-      <label>Relación<select name="relationship"></select></label>
-      <label>Descripción<textarea name="bio" maxlength="500" rows="4"></textarea></label>
-      <p class="profile-editor-status" role="status"></p>
-      <div class="actions"><button type="button" id="cancel-edit">Cancelar</button><button type="submit">Guardar perfil</button></div>
-    </form>
-  </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <form id="reset-form">
       <h2 id="reset-title">Reiniciar los datos de todos</h2>
-      <p>Se borrarán todas las confirmaciones de la hoja, perfiles, fotos, publicaciones, comentarios, me gusta, mensajes e intentos del concurso. La próxima vez que los invitados entren, tendrán que volver a confirmar y crear su perfil.</p>
+      <p>Se borrarán todas las confirmaciones de la hoja, los datos de los invitados en la app y los avisos activados. La próxima vez que los invitados entren, tendrán que volver a confirmar.</p>
       <p>Esta acción no se puede deshacer desde el panel.</p>
       <label>Escribe <strong>BORRAR TODO</strong> para confirmar<input name="confirmation" autocomplete="off" spellcheck="false" required></label>
       <div class="actions">

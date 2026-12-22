@@ -1,5 +1,5 @@
 const showSocialExtras = true;
-const pages=['Inicio','Nuestra historia','El gran día','Cómo llegar','Confirmar',showSocialExtras?'Extras':'El fotomatón','Contacto'],routes=['/','/historia','/el-gran-dia','/como-llegar','/confirmar','/extras','/contacto','/fotomaton','/cuanto-nos-conoces','/abstagram'];let stream,timer,session=0;const app=document.querySelector('#app');const navIcons=["<path d=\"m3 10 9-7 9 7v10H3z\"/><path d=\"M9 20v-7h6v7\"/>", "<path d=\"M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 11h18m-13 4h3m3 0h3\"/>", "<path d=\"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"m7 12 3 3 7-7\"/>", "<path d=\"M3 7h4l2-3h6l2 3h4v14H3z\"/><circle cx=\"12\" cy=\"14\" r=\"4\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m4 7 8 6 8-6\"/>"],navLabels=['Inicio','Historia','El día','Lugar','Confirmar',showSocialExtras?'Extras':'Cámara','Contacto'];document.querySelector('nav').setAttribute('aria-label','Navegación principal');document.querySelector('nav').innerHTML=pages.map((p,i)=>`<a href="${i===5&&!showSocialExtras ? routes[7] : routes[i]}" aria-label="${p}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[i]}</svg><span>${navLabels[i]}</span></a>`).join('');document.querySelector('#menu').onclick=()=>document.querySelector('nav').classList.toggle('open');const title=(n,t)=>`<div class="page-title"><div class="eyebrow">${n}</div><h1>${t}</h1></div>`;document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&routes.includes(a.getAttribute('href'))){e.preventDefault();navigateChapter(a.getAttribute('href'))}});onpopstate=()=>changeScene(render);
+const pages=['Inicio','Nuestra historia','El gran día','Cómo llegar','Confirmar',showSocialExtras?'Extras':'El fotomatón','Contacto'],routes=['/','/historia','/el-gran-dia','/como-llegar','/confirmar','/extras','/contacto','/fotomaton','/cuanto-nos-conoces','/galeria'];let stream,timer,session=0;const app=document.querySelector('#app');const navIcons=["<path d=\"m3 10 9-7 9 7v10H3z\"/><path d=\"M9 20v-7h6v7\"/>", "<path d=\"M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 11h18m-13 4h3m3 0h3\"/>", "<path d=\"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"m7 12 3 3 7-7\"/>", "<path d=\"M3 7h4l2-3h6l2 3h4v14H3z\"/><circle cx=\"12\" cy=\"14\" r=\"4\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m4 7 8 6 8-6\"/>"],navLabels=['Inicio','Historia','El día','Lugar','Confirmar',showSocialExtras?'Extras':'Cámara','Contacto'];document.querySelector('nav').setAttribute('aria-label','Navegación principal');document.querySelector('nav').innerHTML=pages.map((p,i)=>`<a href="${i===5&&!showSocialExtras ? routes[7] : routes[i]}" aria-label="${p}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[i]}</svg><span>${navLabels[i]}</span></a>`).join('');document.querySelector('#menu').onclick=()=>document.querySelector('nav').classList.toggle('open');const title=(n,t)=>`<div class="page-title"><div class="eyebrow">${n}</div><h1>${t}</h1></div>`;document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&routes.includes(a.getAttribute('href'))){e.preventDefault();navigateChapter(a.getAttribute('href'))}});onpopstate=()=>changeScene(render);
 function render(){stopVenueFilms?.();stopVenueFilms=undefined;session++;stream?.getTracks().forEach(t=>t.stop());clearInterval(timer);document.querySelector('nav').classList.remove('open');let i=routes.indexOf(location.pathname.replace(/\/$/,'')||'/');if(i<0)i=0;if(!showSocialExtras && (i===5 || i===8 || i===9)){history.replaceState(history.state,'','/fotomaton');i=7;}document.querySelectorAll('nav a').forEach((a,j)=>(a.classList.toggle('active',(i===j||(j===5&&i>=7))),(i===j||(j===5&&i>=7))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')));window.scrollTo(0,0);app.dataset.page=routes[i].slice(1)||'inicio';document.body.dataset.page=app.dataset.page;
 if(i===0){app.innerHTML=`<section class="cover premiere"><video class="cover-film background-film" muted playsinline loop autoplay aria-hidden="true" poster="/bosque.jpg"></video><img class="cover-film-poster background-film-poster" src="/bosque.jpg" alt="" aria-hidden="true"><div class="cover-meta"><span>AINHOA & BORJA</span><time class="date-pill" datetime="2027-06-19">2027.06.19</time></div><div class="scene-orbits" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div></div><div class="hero-content"><div class="eyebrow">PAGAIGOIKOA · MUXIKA · BIZKAIA</div><h1><span>Ainhoa</span><em>&</em><span>Borja</span></h1><div class="cover-breathing-room" aria-hidden="true"></div></div><p class="hero-line" lang="eu">minutuak momentu bilakatu</p><div class="cover-bottom"><div><span class="micro">CUENTA ATRÁS PARA EL GRAN DÍA</span><div class="count" id="count"></div></div><button class="trailer-button" id="open-films"><span class="play-icon" aria-hidden="true">▷</span><span>Ver los vídeos</span></button></div>${weddingFilms}</section>${weddingInvitation}`;startCoverFilm();setupWeddingFilms();setupWeddingLetter();const tick=()=>{let d=Math.max(0,new Date('2027-06-19T12:00:00+02:00')-Date.now());document.querySelector('#count').innerHTML=`<b>${Math.floor(d/86400000)}<small>DÍAS</small></b><b>${String(Math.floor(d/3600000)%24).padStart(2,'0')}<small>HORAS</small></b><b>${String(Math.floor(d/60000)%60).padStart(2,'0')}<small>MINUTOS</small></b><b>${String(Math.floor(d/1000)%60).padStart(2,'0')}<small>SEGUNDOS</small></b>`;};tick();timer=setInterval(tick,1000)}
 if(i===1) app.innerHTML = weddingStory;
@@ -80,7 +80,6 @@ if(i===4){
   function showSuccessDialogs(data, result, firstSave) {
     if (!firstSave || !form.isConnected) return;
     const queue = [
-      ...(showSocialExtras && result.needsProfile ? [app.querySelector('#rsvp-abstagram')] : []),
       app.querySelector('#rsvp-deadline'),
       ...(data.attendance === 'yes' ? [gift] : []),
     ];
@@ -209,8 +208,8 @@ if(i===5 || i===8 || i===9){
   const extrasView = document.createElement('section');
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
-  const view = {5:'menu', 8:'quiz', 9:'feed'}[i];
-  import('/extras.js?v=16').then(({renderExtras})=>{
+  const view = {5:'menu', 8:'quiz', 9:'gallery'}[i];
+  import('/extras.js?v=17').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -302,11 +301,6 @@ const attendanceForm = `
     </div>
   </form>
 
-  <dialog class="rsvp-gift" id="rsvp-abstagram" aria-labelledby="rsvp-abstagram-title">
-    <h2 id="rsvp-abstagram-title">¡Ya puedes crear tu usuario en ABstagram!</h2>
-    <p>Entra en ABstagram desde Extras para completar tu perfil.</p>
-    <form method="dialog"><button class="button" autofocus>Continuar</button></form>
-  </dialog>
   <dialog class="rsvp-gift" id="rsvp-deadline" aria-labelledby="rsvp-deadline-title" aria-describedby="rsvp-deadline-description">
     <h2 id="rsvp-deadline-title">Puedes editar tu confirmación</h2>
     <p id="rsvp-deadline-description">Hasta el 20 de mayo.</p>
@@ -936,7 +930,7 @@ async function changeScene(update) {
 
 function enhanceScene(revealOnScroll = true) {
   sceneObserver?.disconnect();
-  document.querySelector('nav').style.setProperty('--active', Math.max(0, routes.indexOf(location.pathname.replace(/\/$/, '') || '/')));
+  { const routeIndex = Math.max(0, routes.indexOf(location.pathname.replace(/\/$/, '') || '/')); document.querySelector('nav').style.setProperty('--active', routeIndex >= 7 ? 5 : routeIndex); }
   if (reducedMotion.matches) return;
   if (revealOnScroll) {
     const targets = app.querySelectorAll('.page-title,.tabs,.split>*,.programme,.form,.gallery>button');

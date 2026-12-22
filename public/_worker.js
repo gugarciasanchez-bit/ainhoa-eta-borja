@@ -1,16 +1,4 @@
-// ../export/Codigo/worker/abstagram.js
-var photoLimit = 54e4;
-var retiredChallenges = /* @__PURE__ */ new Set([3, 5, 13, 14, 15, 16]);
-var headers = { "Cache-Control": "no-store" };
-var json = (data, status = 200) => Response.json(data, { status, headers });
-function isJPEG(photo) {
-  if (typeof photo !== "string" || photo.length > photoLimit || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)) return false;
-  try {
-    return atob(photo).endsWith("\xFF\xD9");
-  } catch {
-    return false;
-  }
-}
+// Sesiones de invitados (cookie y tabla heredadas de ABstagram; se mantienen para no perder confirmaciones)
 async function readJSON(request, limit) {
   if (Number(request.headers.get("Content-Length")) > limit) throw new RangeError();
   const reader = request.body.getReader();
@@ -47,18 +35,6 @@ function newToken() {
 function sessionCookie(token) {
   return `${cookie}=${token}; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax`;
 }
-function viewerData(profile) {
-  return profile ? {
-    id: profile.id,
-    name: profile.name,
-    canPost: !!profile.can_post,
-    hasAvatar: !!profile.has_avatar,
-    invitedBy: profile.invited_by,
-    relationship: profile.relationship,
-    bio: profile.bio,
-    complete: !!profile.invited_by
-  } : null;
-}
 function attendancePhoneKey(phone) {
   const digits = phone.replace(/[^0-9]/g, "").replace(/^00/, "");
   return digits.length === 11 && digits.startsWith("34") ? digits.slice(2) : digits;
@@ -84,162 +60,6 @@ async function saveGuestProfile(request, db, guest) {
   ]);
   return { session: sessionCookie(token), needsProfile: !profile?.invited_by };
 }
-function withChallenges({ challengeJSON, ...post }) {
-  return { ...post, challengeIds: challengeJSON ? JSON.parse(challengeJSON) : post.challengeId ? [post.challengeId] : [] };
-}
-function jpegResponse(image) {
-  return new Response(Uint8Array.from(atob(image), (character) => character.charCodeAt(0)), {
-    headers: { ...headers, "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff" }
-  });
-}
-async function abstagram(request, url, db) {
-  if (!db) return json({ ok: false }, 503);
-  const base2 = "/api/abstagram";
-  try {
-    if (request.method === "GET") {
-      const match = url.pathname.match(/^\/api\/abstagram\/photo\/([1-9]\d{0,14})$/);
-      if (match) {
-        const image = await db.prepare("SELECT photo FROM abstagram_posts WHERE id = ?").bind(Number(match[1])).first("photo");
-        return image ? jpegResponse(image) : json({ ok: false }, 404);
-      }
-    }
-    const profile = await profileFor(request, db);
-    const directory = url.pathname === base2 + "/people";
-    const personPath = url.pathname.match(/^\/api\/abstagram\/people\/([0-9a-f]{64})$/);
-    const photo = url.pathname.match(/^\/api\/abstagram\/people\/([0-9a-f]{64})\/photo$/);
-    const thread = url.pathname.match(/^\/api\/abstagram\/messages\/([0-9a-f]{64})$/);
-    if (url.pathname === base2 + "/profile" && request.method === "POST") {
-      if (request.headers.get("Origin") !== url.origin) return json({ ok: false }, 403);
-      const input2 = await readJSON(request, photoLimit + 8192);
-      const name = profile?.can_post ? profile.name : typeof input2?.name === "string" ? input2.name.trim() : "";
-      const bio = typeof input2?.bio === "string" ? input2.bio.trim() : "";
-      if (!name || name.length > 200 || !bio || bio.length > 500 || !["borja", "ainhoa"].includes(input2.invitedBy) || !["family", "friends", "work", "other"].includes(input2.relationship) || (input2.avatar ? !isJPEG(input2.avatar) : !profile?.has_avatar && !profile?.invited_by)) return json({ ok: false }, 400);
-      const token = profile ? sessionToken(request) : newToken();
-      const id = profile?.id ?? await tokenID(token);
-      await db.prepare(`INSERT INTO abstagram_profiles (id,name,avatar,can_post,invited_by,relationship,bio)
-        VALUES (?,?,?,0,?,?,?) ON CONFLICT(id) DO UPDATE SET
-        name=CASE WHEN can_post THEN abstagram_profiles.name ELSE excluded.name END,
-        avatar=COALESCE(excluded.avatar,abstagram_profiles.avatar),
-        invited_by=excluded.invited_by, relationship=excluded.relationship, bio=excluded.bio`).bind(id, name, input2.avatar || null, input2.invitedBy, input2.relationship, bio).run();
-      return Response.json({ ok: true }, { headers: { ...headers, "Set-Cookie": sessionCookie(token) } });
-    }
-    if (directory || personPath || photo || thread) {
-      if (!profile?.invited_by) return json({ ok: false }, 403);
-      if (directory && request.method === "GET") {
-        const { results } = await db.prepare(`SELECT id,name,invited_by AS invitedBy,relationship,bio,
-          avatar IS NOT NULL AS hasAvatar,
-          (SELECT MAX(m.id) FROM abstagram_messages m WHERE
-            (m.sender = ? AND m.recipient = p.id) OR (m.sender = p.id AND m.recipient = ?)) AS lastMessage
-          FROM abstagram_profiles p WHERE invited_by IS NOT NULL AND archived_at IS NULL AND id != ?
-          ORDER BY lastMessage DESC,name COLLATE NOCASE,id`).bind(profile.id, profile.id, profile.id).all();
-        return json({ people: results });
-      }
-      if (personPath && request.method === "GET") {
-        const id = personPath[1];
-        const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
-        if (!Number.isSafeInteger(before) || before < 1) return json({ ok: false }, 400);
-        const person = await db.prepare(`SELECT id,name,invited_by AS invitedBy,relationship,bio,
-          avatar IS NOT NULL AS hasAvatar FROM abstagram_profiles WHERE id=? AND invited_by IS NOT NULL AND archived_at IS NULL`).bind(id).first();
-        if (!person) return json({ ok: false }, 404);
-        const { results } = await db.prepare("SELECT id,caption,challenge_id AS challengeId,challenge_ids AS challengeJSON FROM abstagram_posts WHERE profile_id=? AND id<? ORDER BY id DESC LIMIT 25").bind(id, before).all();
-        return json({ person, posts: results.slice(0, 24).map(withChallenges), more: results.length === 25 });
-      }
-      if (photo && request.method === "GET") {
-        const image = await db.prepare("SELECT avatar FROM abstagram_profiles WHERE id=? AND invited_by IS NOT NULL AND archived_at IS NULL").bind(photo[1]).first("avatar");
-        return image ? jpegResponse(image) : json({ ok: false }, 404);
-      }
-      if (!thread || thread[1] === profile.id) return json({ ok: false }, 404);
-      const other = await db.prepare("SELECT id FROM abstagram_profiles WHERE id=? AND invited_by IS NOT NULL AND archived_at IS NULL").bind(thread[1]).first();
-      if (!other) return json({ ok: false }, 404);
-      if (request.method === "GET") {
-        const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
-        if (!Number.isSafeInteger(before) || before < 1) return json({ ok: false }, 400);
-        const { results } = await db.prepare(`SELECT id, sender = ? AS mine, body, created_at AS createdAt
-          FROM abstagram_messages WHERE id < ? AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))
-          ORDER BY id DESC LIMIT 51`).bind(profile.id, before, profile.id, other.id, other.id, profile.id).all();
-        return json({ messages: results.slice(0, 50).reverse(), more: results.length === 51 });
-      }
-      if (request.method !== "POST") return json({ ok: false }, 405);
-      if (request.headers.get("Origin") !== url.origin) return json({ ok: false }, 403);
-      const input2 = await readJSON(request, 4096);
-      const body = typeof input2?.body === "string" ? input2.body.trim() : "";
-      if (!body || body.length > 500) return json({ ok: false }, 400);
-      const createdAt = Date.now();
-      const row = await db.prepare("INSERT INTO abstagram_messages(sender,recipient,body,created_at) VALUES (?,?,?,?) RETURNING id").bind(profile.id, other.id, body, createdAt).first();
-      return json({ message: { id: row.id, mine: true, body, createdAt } }, 201);
-    }
-    const interaction = url.pathname.match(/^\/api\/abstagram\/([1-9]\d{0,14})\/(likes|comments)$/);
-    if (request.method === "GET") {
-      if (url.pathname === base2 + "/profile-photo") {
-        if (!profile?.has_avatar) return json({ ok: false }, 404);
-        const image = await db.prepare("SELECT avatar FROM abstagram_profiles WHERE id = ?").bind(profile.id).first("avatar");
-        return jpegResponse(image);
-      }
-      if (interaction?.[2] === "comments") {
-        if (!profile?.invited_by) return json({ ok: false }, 403);
-        const after = Number(url.searchParams.get("after") ?? 0);
-        if (!Number.isSafeInteger(after) || after < 0) return json({ ok: false }, 400);
-        const { results: results2 } = await db.prepare(`SELECT c.id, p.name, c.body FROM abstagram_comments c
-          JOIN abstagram_profiles p ON p.id = c.profile_id
-          WHERE c.post_id = ? AND c.id > ? ORDER BY c.id LIMIT 51`).bind(Number(interaction[1]), after).all();
-        return json({ comments: results2.slice(0, 50), more: results2.length === 51 });
-      }
-      if (url.pathname !== base2) return json({ ok: false }, 404);
-      if (!profile?.invited_by) return json({ posts: [], more: false, viewer: viewerData(profile) });
-      const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
-      if (!Number.isSafeInteger(before) || before < 1) return json({ ok: false }, 400);
-      const { results } = await db.prepare(`SELECT p.id, p.author, p.caption, p.challenge_id AS challengeId,p.challenge_ids AS challengeJSON, (SELECT a.id FROM abstagram_profiles a WHERE a.id=p.profile_id AND a.archived_at IS NULL) AS authorId, COALESCE(p.profile_id = ?, 0) AS canDelete,
-        (SELECT COUNT(*) FROM abstagram_likes l WHERE l.post_id = p.id) AS likes,
-        EXISTS(SELECT 1 FROM abstagram_likes l WHERE l.post_id = p.id AND l.profile_id = ?) AS liked
-        FROM abstagram_posts p WHERE p.id < ? ORDER BY p.id DESC LIMIT 13`).bind(profile?.id ?? "", profile?.id ?? "", before).all();
-      const viewer = viewerData(profile);
-      return json({ posts: results.slice(0, 12).map(withChallenges), more: results.length === 13, viewer });
-    }
-    if (request.method === "DELETE") {
-      const match = url.pathname.match(/^\/api\/abstagram\/([1-9]\d{0,14})$/);
-      if (!match) return json({ ok: false }, 404);
-      if (request.headers.get("Origin") !== url.origin) return json({ ok: false }, 403);
-      if (!profile) return json({ ok: false }, 401);
-      const deleted = await db.prepare("DELETE FROM abstagram_posts WHERE id = ? AND profile_id = ? RETURNING id").bind(Number(match[1]), profile.id).first();
-      return deleted ? json({ ok: true }) : json({ ok: false }, 404);
-    }
-    if (request.method !== "POST") return json({ ok: false }, 405);
-    if (request.headers.get("Origin") !== url.origin) return json({ ok: false }, 403);
-    if (!profile) return json({ ok: false }, 401);
-    if (!profile.invited_by) return json({ ok: false }, 403);
-    if (interaction) {
-      const id = Number(interaction[1]);
-      if (!await db.prepare("SELECT id FROM abstagram_posts WHERE id = ?").bind(id).first()) return json({ ok: false }, 404);
-      const input2 = await readJSON(request, 4096);
-      if (interaction[2] === "likes") {
-        if (typeof input2?.liked !== "boolean") return json({ ok: false }, 400);
-        const statement = input2.liked ? "INSERT OR IGNORE INTO abstagram_likes (post_id, profile_id) VALUES (?, ?)" : "DELETE FROM abstagram_likes WHERE post_id = ? AND profile_id = ?";
-        await db.prepare(statement).bind(id, profile.id).run();
-        const likes = await db.prepare("SELECT COUNT(*) AS total FROM abstagram_likes WHERE post_id = ?").bind(id).first("total");
-        return json({ likes, liked: input2.liked });
-      }
-      const body = typeof input2?.body === "string" ? input2.body.trim() : "";
-      if (!body || body.length > 500) return json({ ok: false }, 400);
-      const comment = await db.prepare("INSERT INTO abstagram_comments (post_id, profile_id, body) VALUES (?, ?, ?) RETURNING id").bind(id, profile.id, body).first();
-      return json({ comment: { id: comment.id, name: profile.name, body } }, 201);
-    }
-    if (url.pathname !== base2) return json({ ok: false }, 404);
-    if (!profile.can_post) return json({ ok: false }, 403);
-    const input = await readJSON(request, photoLimit + 4096);
-    const caption = typeof input?.caption === "string" ? input.caption.trim() : "";
-    const selection = input?.challengeIds ?? (input?.challengeId == null ? [] : [input.challengeId]);
-    if (!Array.isArray(selection) || selection.length > 20 || selection.some((id) => !Number.isInteger(id) || id < 1 || id > 20 || retiredChallenges.has(id))) return json({ ok: false }, 400);
-    const challengeIds = [...new Set(selection)];
-    const challengeId = challengeIds[0] ?? null;
-    if (!caption || caption.length > 500 || !isJPEG(input.photo)) return json({ ok: false }, 400);
-    const post = await db.prepare(`INSERT INTO abstagram_posts (id, author, caption, photo, profile_id, challenge_id,challenge_ids)
-      SELECT MAX(COALESCE(MAX(id), 0) + 1, ?), ?, ?, ?, ?, ?, ? FROM abstagram_posts RETURNING id`).bind(Date.now() * 100, profile.name, caption, input.photo, profile.id, challengeId, JSON.stringify(challengeIds)).first();
-    return json({ post: { id: post.id, author: profile.name, authorId: profile.id, caption, challengeId, challengeIds, likes: 0, liked: false, canDelete: true } }, 201);
-  } catch (error) {
-    return json({ ok: false }, error instanceof RangeError ? 413 : error instanceof SyntaxError ? 400 : 500);
-  }
-}
-
 // ../export/Codigo/worker/quiz.js
 var bank = [];
 var base = "/api/quiz/";
@@ -301,6 +121,176 @@ async function quiz(request, url, db) {
   }
 }
 
+// Notificaciones push (Web Push, RFC 8291 + VAPID RFC 8292)
+var pushTopics = ["quiz", "galeria"];
+var pushHosts = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+var pushBatch = 30;
+var pushReply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+var pushTableReady = false;
+var b64u = {
+  encode(bytes) {
+    let text = "";
+    for (const byte of new Uint8Array(bytes)) text += String.fromCharCode(byte);
+    return btoa(text).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  },
+  decode(value) {
+    const text = atob(value.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((value.length + 3) % 4));
+    return Uint8Array.from(text, (ch) => ch.charCodeAt(0));
+  }
+};
+var concatBytes = (...parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+};
+var utf8 = (text) => new TextEncoder().encode(text);
+async function hmac(key, data) {
+  const imported = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, data));
+}
+async function ensurePushTable(db) {
+  if (pushTableReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+    topics TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
+  pushTableReady = true;
+}
+function vapidKeys(env) {
+  try {
+    const jwk = JSON.parse(env.VAPID_PRIVATE_JWK || "");
+    if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d || !jwk.x || !jwk.y) return null;
+    return { jwk, publicKey: b64u.encode(concatBytes(Uint8Array.of(4), b64u.decode(jwk.x), b64u.decode(jwk.y))) };
+  } catch {
+    return null;
+  }
+}
+async function vapidAuthorization(endpoint, keys) {
+  const header = b64u.encode(utf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u.encode(utf8(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1e3) + 12 * 3600, sub: "https://www.ainhoaetaborja.es" })));
+  const key = await crypto.subtle.importKey("jwk", { ...keys.jwk, key_ops: ["sign"], ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, utf8(header + "." + claims));
+  return `vapid t=${header}.${claims}.${b64u.encode(signature)}, k=${keys.publicKey}`;
+}
+async function encryptPush(subscription, payload) {
+  const clientPublic = b64u.decode(subscription.p256dh);
+  const authSecret = b64u.decode(subscription.auth);
+  const local = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const localPublic = new Uint8Array(await crypto.subtle.exportKey("raw", local.publicKey));
+  const remote = await crypto.subtle.importKey("raw", clientPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: remote }, local.privateKey, 256));
+  const prkKey = await hmac(authSecret, shared);
+  const ikm = await hmac(prkKey, concatBytes(utf8("WebPush: info\0"), clientPublic, localPublic, Uint8Array.of(1)));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, concatBytes(utf8("Content-Encoding: aes128gcm\0"), Uint8Array.of(1)))).slice(0, 16);
+  const nonce = (await hmac(prk, concatBytes(utf8("Content-Encoding: nonce\0"), Uint8Array.of(1)))).slice(0, 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, concatBytes(utf8(payload), Uint8Array.of(2))));
+  const recordSize = new Uint8Array(4);
+  new DataView(recordSize.buffer).setUint32(0, 4096);
+  return concatBytes(salt, recordSize, Uint8Array.of(localPublic.length), localPublic, cipher);
+}
+async function sendPush(subscription, payload, keys) {
+  const response = await fetch(subscription.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: await vapidAuthorization(subscription.endpoint, keys),
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: "604800",
+      Urgency: "normal"
+    },
+    body: await encryptPush(subscription, payload)
+  });
+  return response.status;
+}
+function validSubscription(input) {
+  const endpoint = input?.endpoint;
+  const p256dh = input?.keys?.p256dh;
+  const auth = input?.keys?.auth;
+  if (typeof endpoint !== "string" || endpoint.length > 1024 || typeof p256dh !== "string" || typeof auth !== "string") return null;
+  if (!/^[A-Za-z0-9_-]{86,88}$/.test(p256dh) || !/^[A-Za-z0-9_-]{21,24}$/.test(auth)) return null;
+  let url;
+  try { url = new URL(endpoint); } catch { return null; }
+  if (url.protocol !== "https:" || !pushHosts.some((host) => host.test(url.hostname))) return null;
+  return { endpoint: url.href, p256dh, auth };
+}
+async function notifications(request, url, env) {
+  const db = env.DB;
+  const route = url.pathname.slice("/api/notificaciones".length);
+  try {
+    if (route === "/clave" && request.method === "GET") {
+      const keys = vapidKeys(env);
+      return keys ? pushReply({ publicKey: keys.publicKey }) : pushReply({ ok: false }, 503);
+    }
+    if (route !== "" && route !== "/") return pushReply({ ok: false }, 404);
+    if (!["POST", "DELETE"].includes(request.method)) return pushReply({ ok: false }, 405);
+    if (request.headers.get("Origin") !== url.origin) return pushReply({ ok: false }, 403);
+    const input = await readJSON(request, 4096);
+    const subscription = validSubscription(input?.subscription);
+    if (!subscription) return pushReply({ ok: false }, 400);
+    await ensurePushTable(db);
+    const existing = await db.prepare("SELECT topics FROM push_subscriptions WHERE endpoint=?").bind(subscription.endpoint).first("topics");
+    const topics = new Set(existing ? JSON.parse(existing) : []);
+    const topic = pushTopics.includes(input?.topic) ? input.topic : null;
+    if (request.method === "DELETE") {
+      if (topic) topics.delete(topic); else topics.clear();
+      if (!topics.size) await db.prepare("DELETE FROM push_subscriptions WHERE endpoint=?").bind(subscription.endpoint).run();
+      else await db.prepare("UPDATE push_subscriptions SET topics=?,updated_at=? WHERE endpoint=?").bind(JSON.stringify([...topics]), Date.now(), subscription.endpoint).run();
+      return pushReply({ ok: true, topics: [...topics] });
+    }
+    if (!topic) return pushReply({ ok: false }, 400);
+    topics.add(topic);
+    const now = Date.now();
+    await db.prepare(`INSERT INTO push_subscriptions (endpoint,p256dh,auth,topics,created_at,updated_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,topics=excluded.topics,updated_at=excluded.updated_at`)
+      .bind(subscription.endpoint, subscription.p256dh, subscription.auth, JSON.stringify([...topics]), now, now).run();
+    return pushReply({ ok: true, topics: [...topics] });
+  } catch (error) {
+    return pushReply({ ok: false }, error instanceof RangeError ? 413 : error instanceof SyntaxError ? 400 : 500);
+  }
+}
+async function pushSummary(db) {
+  await ensurePushTable(db);
+  const row = await db.prepare(`SELECT COUNT(*) AS total,
+    SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='quiz')) AS quiz,
+    SUM(EXISTS (SELECT 1 FROM json_each(topics) WHERE value='galeria')) AS galeria
+    FROM push_subscriptions`).first();
+  return { notifications: { total: row.total || 0, quiz: row.quiz || 0, galeria: row.galeria || 0 } };
+}
+async function pushBroadcast(request, env) {
+  const keys = vapidKeys(env);
+  if (!keys) return { ok: false, reason: "keys" };
+  const input = await readJSON(request, 4096);
+  const topic = input?.topic === "todos" ? null : input?.topic;
+  if (topic !== null && !pushTopics.includes(topic)) return { ok: false, reason: "topic" };
+  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 80) : "";
+  const body = typeof input?.body === "string" ? input.body.trim().slice(0, 240) : "";
+  const path = typeof input?.url === "string" && /^\/[\w/-]{0,80}$/.test(input.url) ? input.url : "/";
+  const after = typeof input?.after === "string" ? input.after : "";
+  if (!title) return { ok: false, reason: "title" };
+  const db = env.DB;
+  await ensurePushTable(db);
+  const { results } = await db.prepare(`SELECT endpoint,p256dh,auth FROM push_subscriptions
+    WHERE endpoint > ? AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(topics) WHERE value=?))
+    ORDER BY endpoint LIMIT ?`).bind(after, topic, topic, pushBatch).all();
+  const payload = JSON.stringify({ title, body, url: path });
+  let sent = 0, failed = 0;
+  const gone = [];
+  await Promise.all(results.map(async (subscription) => {
+    try {
+      const status = await sendPush(subscription, payload, keys);
+      if (status >= 200 && status < 300) sent++;
+      else { failed++; if (status === 404 || status === 410) gone.push(subscription.endpoint); }
+    } catch {
+      failed++;
+    }
+  }));
+  if (gone.length) await db.batch(gone.map((endpoint) => db.prepare("DELETE FROM push_subscriptions WHERE endpoint=?").bind(endpoint)));
+  return { ok: true, sent, failed, removed: gone.length, next: results.length === pushBatch ? results.at(-1).endpoint : null };
+}
+
 // ../export/Codigo/worker/admin.js
 var headers2 = { "Cache-Control": "no-store" };
 var reply2 = (data, status = 200) => Response.json(data, { status, headers: headers2 });
@@ -356,6 +346,8 @@ async function resetInvitations(request, env) {
       "guest_attendance",
       "abstagram_profiles"
     ];
+    await ensurePushTable(db);
+    tables.push("push_subscriptions");
     await db.batch([
       ...tables.map((table) => db.prepare("DELETE FROM " + table)),
       db.prepare("UPDATE wedding_reset SET last_reset=? WHERE id=1").bind(started)
@@ -385,69 +377,8 @@ async function administer(request, url, env) {
       const row = await db.prepare("SELECT last_reset AS lastReset, locked_until AS lockedUntil FROM wedding_reset WHERE id=1").first();
       return reply2({ lastReset: row.lastReset, busy: row.lockedUntil > Date.now() });
     }
-    if (path === "posts" && request.method === "GET") {
-      const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
-      if (!Number.isSafeInteger(before) || before < 1) return reply2({ ok: false }, 400);
-      const { results } = await db.prepare("SELECT id, author, caption FROM abstagram_posts WHERE id < ? ORDER BY id DESC LIMIT 25").bind(before).all();
-      return reply2({ items: results.slice(0, 24), more: results.length === 25 });
-    }
-    const post = path.match(/^posts\/([1-9]\d{0,14})$/);
-    if (post && request.method === "DELETE") {
-      const row = await db.prepare("DELETE FROM abstagram_posts WHERE id = ? RETURNING id").bind(Number(post[1])).first();
-      return reply2({ ok: !!row }, row ? 200 : 404);
-    }
-    if (path === "overview" && request.method === "GET") {
-      const row = await db.prepare(`SELECT
-        (SELECT COUNT(*) FROM abstagram_profiles WHERE archived_at IS NULL AND invited_by IS NOT NULL) AS completed,
-        (SELECT COUNT(*) FROM abstagram_profiles WHERE archived_at IS NULL AND invited_by IS NULL) AS pending,
-        (SELECT COUNT(*) FROM abstagram_profiles WHERE archived_at IS NOT NULL) AS archived`).first();
-      return reply2(row);
-    }
-    if (path === "profiles" && request.method === "GET") {
-      const { results } = await db.prepare(`SELECT p.id,p.name,p.avatar IS NOT NULL AS hasAvatar,
-        p.invited_by AS invitedBy,p.relationship,p.bio,p.archived_at AS archivedAt,p.can_post AS canPost,
-        json_extract(g.payload,'$.attendance') AS attendance,
-        (SELECT COUNT(*) FROM abstagram_posts WHERE profile_id=p.id) AS posts
-        FROM abstagram_profiles p LEFT JOIN guest_attendance g ON g.profile_id=p.id
-        ORDER BY p.archived_at IS NOT NULL,p.name COLLATE NOCASE,p.id`).all();
-      return reply2({ items: results });
-    }
-    const profile = path.match(/^profiles\/([0-9a-f]{64})$/);
-    if (profile && ["POST", "DELETE"].includes(request.method)) {
-      const id = profile[1];
-      if (request.method === "DELETE") {
-        const row2 = await db.prepare("UPDATE abstagram_profiles SET archived_at=? WHERE id=? AND archived_at IS NULL RETURNING id").bind(Date.now(), id).first();
-        return reply2({ ok: !!row2 }, row2 ? 200 : 404);
-      }
-      const input = await readJSON(request, 8192);
-      if (input?.restore === true) {
-        const row2 = await db.prepare("UPDATE abstagram_profiles SET archived_at=NULL WHERE id=? AND archived_at IS NOT NULL RETURNING id").bind(id).first();
-        return reply2({ ok: !!row2 }, row2 ? 200 : 404);
-      }
-      const name = typeof input?.name === "string" ? input.name.trim() : "";
-      const bio = typeof input?.bio === "string" ? input.bio.trim() : "";
-      const invitedBy = input?.invitedBy || null;
-      const relationship = input?.relationship || null;
-      if (!name || name.length > 200 || bio.length > 500 || invitedBy && !["borja", "ainhoa"].includes(invitedBy) || relationship && !["family", "friends", "work", "other"].includes(relationship) || (invitedBy || relationship || bio) && !(invitedBy && relationship && bio)) return reply2({ ok: false }, 400);
-      const row = await db.prepare(`UPDATE abstagram_profiles SET name=?,invited_by=?,relationship=?,bio=?
-        WHERE id=? AND archived_at IS NULL RETURNING id`).bind(name, invitedBy, relationship, bio || null, id).first();
-      return reply2({ ok: !!row }, row ? 200 : 404);
-    }
-    const avatar = path.match(/^profiles\/([0-9a-f]{64})\/photo$/);
-    if (avatar) {
-      const id = avatar[1];
-      if (request.method === "GET") {
-        const image = await db.prepare("SELECT avatar FROM abstagram_profiles WHERE id = ?").bind(id).first("avatar");
-        if (!image) return reply2({ ok: false }, 404);
-        return new Response(Uint8Array.from(atob(image), (ch) => ch.charCodeAt(0)), { headers: { ...headers2, "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff" } });
-      }
-      if (request.method === "POST" || request.method === "DELETE") {
-        const photo = request.method === "POST" ? (await readJSON(request, photoLimit + 128))?.photo : null;
-        if (request.method === "POST" && !isJPEG(photo)) return reply2({ ok: false }, 400);
-        const row = await db.prepare("UPDATE abstagram_profiles SET avatar = ? WHERE id = ? RETURNING id").bind(photo, id).first();
-        return reply2({ ok: !!row }, row ? 200 : 404);
-      }
-    }
+    if (path === "overview" && request.method === "GET") return reply2(await pushSummary(db));
+    if (path === "notificaciones" && request.method === "POST") return reply2(await pushBroadcast(request, env));
     if (path === "confirmations" && ["GET", "DELETE"].includes(request.method)) {
       const deleting = request.method === "DELETE";
       const revision = deleting ? (await readJSON(request, 1024))?.revision : void 0;
@@ -527,7 +458,7 @@ function busDetails(attendance, env) {
 var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const guestWrite = request.method !== "GET" && request.method !== "HEAD" && (url.pathname === "/api/confirmacion" || url.pathname.startsWith("/api/quiz/") || url.pathname === "/api/abstagram" || url.pathname.startsWith("/api/abstagram/"));
+    const guestWrite = request.method !== "GET" && request.method !== "HEAD" && (url.pathname === "/api/confirmacion" || url.pathname.startsWith("/api/quiz/"));
     const requestStarted = Date.now();
     if (guestWrite) {
       try {
@@ -539,7 +470,7 @@ var index_default = {
     }
     if (url.pathname.startsWith("/api/quiz/")) return quiz(request, url, env.DB);
     if (url.pathname.startsWith("/api/admin/")) return administer(request, url, env);
-    if (url.pathname === "/api/abstagram" || url.pathname.startsWith("/api/abstagram/")) return abstagram(request, url, env.DB);
+    if (url.pathname === "/api/notificaciones" || url.pathname.startsWith("/api/notificaciones/")) return notifications(request, url, env);
     if (url.pathname !== "/api/confirmacion") return env.ASSETS.fetch(request);
     if (request.method === "GET") {
       try {
