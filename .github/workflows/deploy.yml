@@ -21,5 +21,5 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: 6042fe71737b16c775aa1de1564ab5f6
           command: pages deploy public --project-name=ainhoa-eta-borja --branch=main --commit-dirty=true

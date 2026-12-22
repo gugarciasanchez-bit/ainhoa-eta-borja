@@ -8,5 +8,5 @@ Web de la boda: https://www.ainhoaetaborja.es
 - La base de datos D1 (`DB`) y los secretos (`ADMIN_KEY`, `RSVP_SECRET`, `RSVP_URL`, `BUS_ROUTES`)
   se configuran en Cloudflare, no en este repositorio.
 
-Secretos necesarios en GitHub (Settings › Secrets and variables › Actions):
-`CLOUDFLARE_API_TOKEN` (permiso Cloudflare Pages: Edit) y `CLOUDFLARE_ACCOUNT_ID`.
+Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
+`CLOUDFLARE_API_TOKEN` (permiso de cuenta Cloudflare Pages: Edit).
