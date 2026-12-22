@@ -273,10 +273,11 @@ async function pushBroadcast(request, env) {
   const body = typeof input?.body === "string" ? input.body.trim().slice(0, 240) : "";
   const path = typeof input?.url === "string" && /^\/[\w/-]{0,80}$/.test(input.url) ? input.url : "/";
   const after = typeof input?.after === "string" ? input.after : "";
+  const only = typeof input?.endpoint === "string" ? input.endpoint : null;
   if (!title) return { ok: false, reason: "title" };
   const db = env.DB;
   await ensurePushTable(db);
-  const { results } = await db.prepare(`SELECT endpoint,p256dh,auth FROM push_subscriptions
+  const { results } = only ? await db.prepare("SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE endpoint=?").bind(only).all() : await db.prepare(`SELECT endpoint,p256dh,auth FROM push_subscriptions
     WHERE endpoint > ? AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(topics) WHERE value=?))
     ORDER BY endpoint LIMIT ?`).bind(after, topic, topic, pushBatch).all();
   const payload = JSON.stringify({ title, body, url: path });
@@ -292,7 +293,8 @@ async function pushBroadcast(request, env) {
     }
   }));
   if (gone.length) await db.batch(gone.map((endpoint) => db.prepare("DELETE FROM push_subscriptions WHERE endpoint=?").bind(endpoint)));
-  return { ok: true, sent, failed, removed: gone.length, next: results.length === pushBatch ? results.at(-1).endpoint : null };
+  if (only && !results.length) return { ok: false, reason: "device" };
+  return { ok: true, sent, failed, removed: gone.length, next: !only && results.length === pushBatch ? results.at(-1).endpoint : null };
 }
 
 // ../export/Codigo/worker/admin.js

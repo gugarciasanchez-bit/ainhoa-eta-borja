@@ -231,20 +231,41 @@ function renderNotifications(data) {
   }
   const form = document.createElement('form');
   form.className = 'admin-notify';
+  const pageOptions = [['/','Inicio'],['/historia','Historia'],['/el-gran-dia','El día'],['/como-llegar','Lugar'],
+    ['/confirmar','Confirmar'],['/extras','Extras'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/contacto','Contacto']];
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">
+      <option value="todos">Todos los que activaron avisos</option>
       <option value="galeria">Quienes esperan la galería</option>
       <option value="quiz">Quienes esperan el quiz</option>
       <option value="autobus">Quienes esperan los horarios del autobús</option>
-      <option value="todos">Todos los que activaron avisos</option>
     </select></label>
-    <label>Título<input name="title" maxlength="80" required placeholder="¡La galería ya está aquí!"></label>
-    <label>Mensaje<textarea name="body" maxlength="240" rows="3" placeholder="Entra en Extras para ver las fotos de la boda."></textarea></label>
-    <p class="muted">Al tocar el aviso se abrirá la sección elegida. Envíalo solo cuando esa sección ya esté publicada en la web.</p>
-    <div class="actions"><button type="submit">Enviar aviso</button></div>
+    <label>Título<input name="title" maxlength="80" required placeholder="Ej.: ¡Ya tenemos los horarios del autobús!"></label>
+    <label>Mensaje<textarea name="body" maxlength="240" rows="3" placeholder="Ej.: Entra en Lugar para ver los puntos de salida."></textarea></label>
+    <label>Al tocar el aviso se abre<select name="url">${pageOptions.map(([value,label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
+    <div class="actions"><button type="button" data-test>Enviarme una prueba</button><button type="submit">Enviar aviso</button></div>
+    <p class="muted">La prueba llega solo a este dispositivo si en él has activado los avisos desde la invitación.</p>
     <p role="status"></p>`;
   const feedback = form.querySelector('[role=status]');
-  const pages = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', autobus:'/como-llegar', todos:'/'};
+  const topicPage = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', autobus:'/como-llegar', todos:'/'};
+  form.elements.topic.onchange = () => { form.elements.url.value = topicPage[form.elements.topic.value]; };
+  const message = extra => ({title: form.elements.title.value, body: form.elements.body.value, url: form.elements.url.value, ...extra});
+  const failure = reason => reason === 'keys' ? 'Las notificaciones aún no están configuradas en Cloudflare.'
+    : reason === 'title' ? 'Escribe un título.' : null;
+  form.querySelector('[data-test]').onclick = async event => {
+    const control = event.currentTarget;
+    if (!form.elements.title.value.trim()) { feedback.textContent = 'Escribe un título para la prueba.'; return; }
+    control.disabled = true;
+    try {
+      const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : null;
+      const subscription = await registration?.pushManager?.getSubscription();
+      if (!subscription) { feedback.textContent = 'Este dispositivo no tiene los avisos activados. Actívalos en la invitación (por ejemplo, en Extras › Galería) desde este mismo navegador o app.'; return; }
+      const result = await (await request('notificaciones','POST',message({topic:'todos', endpoint: subscription.endpoint}))).json();
+      feedback.textContent = result.ok && result.sent ? 'Prueba enviada a este dispositivo.'
+        : failure(result.reason) ?? (result.reason === 'device' ? 'Este dispositivo no está en la lista de avisos. Vuelve a activarlos en la invitación.' : 'No se ha podido entregar la prueba.');
+    } catch { feedback.textContent = 'No se ha podido enviar la prueba.'; }
+    finally { control.disabled = false; }
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     const topic = form.elements.topic.value;
@@ -257,9 +278,7 @@ function renderNotifications(data) {
     try {
       do {
         feedback.textContent = `Enviando… ${sent} enviados`;
-        const result = await (await request('notificaciones','POST',{
-          topic, title: form.elements.title.value, body: form.elements.body.value, url: pages[topic], after,
-        })).json();
+        const result = await (await request('notificaciones','POST',message({topic, after}))).json();
         if (!result.ok) throw new Error(result.reason || 'send');
         sent += result.sent; failed += result.failed; removed += result.removed;
         after = result.next;
@@ -268,9 +287,7 @@ function renderNotifications(data) {
         (failed ? ` ${failed} no se pudieron entregar${removed ? ` (${removed} ya no existían y se han quitado de la lista)` : ''}.` : '');
       form.elements.title.value = form.elements.body.value = '';
     } catch (error) {
-      feedback.textContent = error.message === 'keys'
-        ? 'Las notificaciones aún no están configuradas en Cloudflare.'
-        : `No se ha podido terminar el envío (${sent} enviados).`;
+      feedback.textContent = failure(error.message) ?? `No se ha podido terminar el envío (${sent} enviados).`;
     } finally { submit.disabled = false; }
   };
   items.append(grid, form);
