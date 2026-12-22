@@ -18,17 +18,19 @@ if (isMobile && isInstalled) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (standalone.addEventListener) standalone.addEventListener('change', () => location.reload());
 
-if (!isMobile || isInstalled) {
+const previewMode = new URLSearchParams(location.search).has('vista-previa');
+
+if (!isMobile || isInstalled || previewMode) {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = '/style.css?v=113';
+  sheet.href = '/style.css?v=114';
   document.head.append(sheet);
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
   window.applyWeddingLanguage?.();
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=113';
+  appScript.src = '/app.js?v=114';
   document.body.append(appScript);
 } else {
   document.querySelector('#guide').textContent = 'Añade la invitación a tu pantalla de inicio y ábrela desde el icono AB.';

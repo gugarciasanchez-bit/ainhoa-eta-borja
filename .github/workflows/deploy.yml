@@ -3,7 +3,7 @@ name: Publicar en Cloudflare Pages
 on:
   push:
     branches: [main]
-    paths: ["public/**", ".github/workflows/deploy.yml"]
+    paths: ["public/**", "cron/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -23,3 +23,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 6042fe71737b16c775aa1de1564ab5f6
           command: pages deploy public --project-name=ainhoa-eta-borja --branch=main --commit-dirty=true
+      - name: Actualizar el Worker de avisos programados (si ya está configurado)
+        if: ${{ hashFiles('cron/index.js') != '' }}
+        continue-on-error: true
+        working-directory: cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 6042fe71737b16c775aa1de1564ab5f6
+        run: npx --yes wrangler@3 deploy

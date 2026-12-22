@@ -263,24 +263,11 @@ async function pushSummary(db) {
     FROM push_subscriptions`).first();
   return { notifications: { total: row.total || 0, quiz: row.quiz || 0, galeria: row.galeria || 0, autobus: row.autobus || 0 } };
 }
-async function pushBroadcast(request, env) {
-  const keys = vapidKeys(env);
-  if (!keys) return { ok: false, reason: "keys" };
-  const input = await readJSON(request, 4096);
-  const topic = input?.topic === "todos" ? null : input?.topic;
-  if (topic !== null && !pushTopics.includes(topic)) return { ok: false, reason: "topic" };
-  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 80) : "";
-  const body = typeof input?.body === "string" ? input.body.trim().slice(0, 240) : "";
-  const path = typeof input?.url === "string" && /^\/[\w/-]{0,80}$/.test(input.url) ? input.url : "/";
-  const after = typeof input?.after === "string" ? input.after : "";
-  const only = typeof input?.endpoint === "string" ? input.endpoint : null;
-  if (!title) return { ok: false, reason: "title" };
-  const db = env.DB;
-  await ensurePushTable(db);
+async function sendPushBatch(db, keys, aviso, after, only = null) {
   const { results } = only ? await db.prepare("SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE endpoint=?").bind(only).all() : await db.prepare(`SELECT endpoint,p256dh,auth FROM push_subscriptions
     WHERE endpoint > ? AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(topics) WHERE value=?))
-    ORDER BY endpoint LIMIT ?`).bind(after, topic, topic, pushBatch).all();
-  const payload = JSON.stringify({ title, body, url: path });
+    ORDER BY endpoint LIMIT ?`).bind(after || "", aviso.topic, aviso.topic, pushBatch).all();
+  const payload = JSON.stringify({ title: aviso.title, body: aviso.body, url: aviso.url });
   let sent = 0, failed = 0;
   const gone = [];
   await Promise.all(results.map(async (subscription) => {
@@ -293,8 +280,206 @@ async function pushBroadcast(request, env) {
     }
   }));
   if (gone.length) await db.batch(gone.map((endpoint) => db.prepare("DELETE FROM push_subscriptions WHERE endpoint=?").bind(endpoint)));
-  if (only && !results.length) return { ok: false, reason: "device" };
-  return { ok: true, sent, failed, removed: gone.length, next: !only && results.length === pushBatch ? results.at(-1).endpoint : null };
+  return { found: results.length, sent, failed, removed: gone.length, next: !only && results.length === pushBatch ? results.at(-1).endpoint : null };
+}
+async function pushBroadcast(request, env) {
+  const keys = vapidKeys(env);
+  if (!keys) return { ok: false, reason: "keys" };
+  const input = await readJSON(request, 4096);
+  const aviso = avisoInput(input);
+  if (aviso.error) return { ok: false, reason: aviso.error };
+  const only = typeof input?.endpoint === "string" ? input.endpoint : null;
+  const db = env.DB;
+  await ensurePushTable(db);
+  const result = await sendPushBatch(db, keys, aviso, typeof input?.after === "string" ? input.after : "", only);
+  if (only && !result.found) return { ok: false, reason: "device" };
+  return { ok: true, ...result };
+}
+
+// Avisos programados: se guardan aquí y un Worker con cron llama cada minuto a /api/cron/avisos
+var programadosReady = false;
+async function ensureProgramadosTable(db) {
+  if (programadosReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS avisos_programados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, enviar_en INTEGER NOT NULL, topic TEXT, title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '/', estado TEXT NOT NULL DEFAULT 'pendiente',
+    cursor TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
+    lease INTEGER NOT NULL DEFAULT 0, creado INTEGER NOT NULL, terminado INTEGER)`).run();
+  programadosReady = true;
+}
+function avisoInput(input) {
+  const topic = input?.topic === "todos" ? null : input?.topic;
+  if (topic !== null && !pushTopics.includes(topic)) return { error: "topic" };
+  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 80) : "";
+  const body = typeof input?.body === "string" ? input.body.trim().slice(0, 240) : "";
+  const url = typeof input?.url === "string" && /^\/[\w/-]{0,80}$/.test(input.url) ? input.url : "/";
+  if (!title) return { error: "title" };
+  return { topic, title, body, url };
+}
+async function programados(request, url, env, path) {
+  const db = env.DB;
+  await ensureProgramadosTable(db);
+  if (path === "programados" && request.method === "GET") {
+    const { results } = await db.prepare(`SELECT id,enviar_en AS sendAt,topic,title,body,url,estado,sent,failed,terminado AS finishedAt
+      FROM avisos_programados WHERE estado IN ('pendiente','enviando') OR terminado > ? ORDER BY enviar_en LIMIT 50`).bind(Date.now() - 30 * 864e5).all();
+    return reply2({ items: results });
+  }
+  if (path === "programados" && request.method === "POST") {
+    const input = await readJSON(request, 4096);
+    const aviso = avisoInput(input);
+    if (aviso.error) return reply2({ ok: false, reason: aviso.error }, 400);
+    const sendAt = Number(input?.sendAt);
+    if (!Number.isSafeInteger(sendAt) || sendAt < Date.now() + 30000 || sendAt > Date.now() + 400 * 864e5) return reply2({ ok: false, reason: "date" }, 400);
+    const row = await db.prepare(`INSERT INTO avisos_programados (enviar_en,topic,title,body,url,creado) VALUES (?,?,?,?,?,?) RETURNING id`)
+      .bind(sendAt, aviso.topic, aviso.title, aviso.body, aviso.url, Date.now()).first();
+    return reply2({ ok: true, id: row.id }, 201);
+  }
+  const one = path.match(/^programados\/(\d{1,12})$/);
+  if (one && request.method === "DELETE") {
+    const row = await db.prepare("UPDATE avisos_programados SET estado='cancelado', terminado=? WHERE id=? AND estado='pendiente' RETURNING id").bind(Date.now(), Number(one[1])).first();
+    return reply2({ ok: !!row }, row ? 200 : 409);
+  }
+  return null;
+}
+async function runProgramados(request, env) {
+  const match = request.headers.get("Authorization")?.match(/^Bearer ([!-~]{20,200})$/);
+  if (!env.CRON_SECRET || !match || match[1].length !== env.CRON_SECRET.length) return pushReply({ ok: false }, 401);
+  let diff = 0;
+  for (let i = 0; i < match[1].length; i++) diff |= match[1].charCodeAt(i) ^ env.CRON_SECRET.charCodeAt(i);
+  if (diff) return pushReply({ ok: false }, 401);
+  const keys = vapidKeys(env);
+  if (!keys) return pushReply({ ok: false, reason: "keys" }, 503);
+  const db = env.DB;
+  await ensureProgramadosTable(db);
+  await ensurePushTable(db);
+  const now = Date.now();
+  // Reserva un aviso vencido durante 2 minutos para que dos ejecuciones no envíen lo mismo.
+  const job = await db.prepare(`UPDATE avisos_programados SET estado='enviando', lease=?
+    WHERE id=(SELECT id FROM avisos_programados WHERE estado IN ('pendiente','enviando') AND enviar_en<=? AND lease<? ORDER BY enviar_en LIMIT 1)
+    RETURNING id,topic,title,body,url,cursor,sent,failed`).bind(now + 120000, now, now).first();
+  if (!job) return pushReply({ ok: true, more: false });
+  const result = await sendPushBatch(db, keys, { topic: job.topic, title: job.title, body: job.body, url: job.url }, job.cursor);
+  const done = !result.next;
+  await db.prepare(`UPDATE avisos_programados SET cursor=?, sent=sent+?, failed=failed+?, lease=0, estado=?, terminado=? WHERE id=?`)
+    .bind(result.next || "", result.sent, result.failed, done ? "enviado" : "enviando", done ? Date.now() : null, job.id).run();
+  const pending = await db.prepare("SELECT COUNT(*) AS n FROM avisos_programados WHERE estado IN ('pendiente','enviando') AND enviar_en<=?").bind(Date.now()).first("n");
+  return pushReply({ ok: true, more: pending > 0 });
+}
+
+// Galería: fotos de invitados (con moderación) y fotos oficiales
+var galeriaReady = false;
+var galeriaLimits = { foto: 700000, mini: 90000, pagina: 36, porHora: 40 };
+var galeriaReply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+async function ensureGaleriaTable(db) {
+  if (galeriaReady) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS galeria_fotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL, origen TEXT NOT NULL DEFAULT 'invitado',
+      estado TEXT NOT NULL DEFAULT 'pendiente', ancho INTEGER NOT NULL, alto INTEGER NOT NULL,
+      foto BLOB NOT NULL, mini BLOB NOT NULL, ip TEXT, creada INTEGER NOT NULL, revisada INTEGER)`),
+    db.prepare("CREATE INDEX IF NOT EXISTS galeria_estado ON galeria_fotos(estado, id)")
+  ]);
+  galeriaReady = true;
+}
+function isJPEGBytes(bytes) {
+  return bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
+}
+function blobBytes(value) {
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  return Uint8Array.from(value);
+}
+async function readGaleriaUpload(request) {
+  if (Number(request.headers.get("Content-Length")) > galeriaLimits.foto + galeriaLimits.mini + 4096) throw new RangeError();
+  const form = await request.formData();
+  const foto = form.get("foto");
+  const mini = form.get("mini");
+  const nombre = String(form.get("nombre") ?? "").trim().slice(0, 60);
+  const ancho = Number(form.get("ancho"));
+  const alto = Number(form.get("alto"));
+  if (!(foto instanceof Blob) || !(mini instanceof Blob) || foto.size > galeriaLimits.foto || mini.size > galeriaLimits.mini) return null;
+  if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho < 1 || alto < 1 || ancho > 4000 || alto > 4000) return null;
+  const fotoBytes = new Uint8Array(await foto.arrayBuffer());
+  const miniBytes = new Uint8Array(await mini.arrayBuffer());
+  if (!isJPEGBytes(fotoBytes) || !isJPEGBytes(miniBytes)) return null;
+  return { nombre, ancho, alto, fotoBytes, miniBytes };
+}
+async function ipKey(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8("galeria:" + ip)));
+  return Array.from(digest.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function galeriaImage(row, kind, cache) {
+  return new Response(blobBytes(row[kind]), { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": cache } });
+}
+async function galeria(request, url, env) {
+  const db = env.DB;
+  const route = url.pathname.slice("/api/galeria".length);
+  try {
+    await ensureGaleriaTable(db);
+    if ((route === "" || route === "/") && request.method === "GET") {
+      const before = Number(url.searchParams.get("antes") || Number.MAX_SAFE_INTEGER);
+      const origen = url.searchParams.get("origen") === "oficial" ? "oficial" : "invitado";
+      if (!Number.isSafeInteger(before)) return galeriaReply({ ok: false }, 400);
+      const { results } = await db.prepare(`SELECT id,nombre,ancho,alto FROM galeria_fotos
+        WHERE estado='aprobada' AND origen=? AND id<? ORDER BY id DESC LIMIT ?`).bind(origen, before, galeriaLimits.pagina + 1).all();
+      const oficiales = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE estado='aprobada' AND origen='oficial'").first("n");
+      return galeriaReply({ fotos: results.slice(0, galeriaLimits.pagina), mas: results.length > galeriaLimits.pagina, oficiales });
+    }
+    const image = route.match(/^\/(\d{1,12})\/(foto|mini)$/);
+    if (image && request.method === "GET") {
+      const row = await db.prepare(`SELECT ${image[2]} FROM galeria_fotos WHERE id=? AND estado='aprobada'`).bind(Number(image[1])).first();
+      return row ? galeriaImage(row, image[2], "public, max-age=86400") : galeriaReply({ ok: false }, 404);
+    }
+    if ((route === "" || route === "/") && request.method === "POST") {
+      if (request.headers.get("Origin") !== url.origin) return galeriaReply({ ok: false }, 403);
+      const upload = await readGaleriaUpload(request);
+      if (!upload || !upload.nombre) return galeriaReply({ ok: false }, 400);
+      const ip = await ipKey(request);
+      const recent = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE ip=? AND creada>?").bind(ip, Date.now() - 3600000).first("n");
+      if (recent >= galeriaLimits.porHora) return galeriaReply({ ok: false }, 429);
+      await db.prepare(`INSERT INTO galeria_fotos (nombre,origen,estado,ancho,alto,foto,mini,ip,creada) VALUES (?,?,?,?,?,?,?,?,?)`)
+        .bind(upload.nombre, "invitado", "pendiente", upload.ancho, upload.alto, upload.fotoBytes, upload.miniBytes, ip, Date.now()).run();
+      return galeriaReply({ ok: true, estado: "pendiente" }, 201);
+    }
+    return galeriaReply({ ok: false }, 404);
+  } catch (error) {
+    return galeriaReply({ ok: false }, error instanceof RangeError ? 413 : 500);
+  }
+}
+async function adminGaleria(request, url, env, path) {
+  const db = env.DB;
+  await ensureGaleriaTable(db);
+  if (path === "galeria" && request.method === "GET") {
+    const estado = url.searchParams.get("estado") === "aprobada" ? "aprobada" : "pendiente";
+    const before = Number(url.searchParams.get("antes") || Number.MAX_SAFE_INTEGER);
+    const { results } = await db.prepare(`SELECT id,nombre,origen,ancho,alto,creada FROM galeria_fotos WHERE estado=? AND id<? ORDER BY id DESC LIMIT 49`).bind(estado, before).all();
+    const counts = await db.prepare(`SELECT SUM(estado='pendiente') AS pendientes, SUM(estado='aprobada') AS publicadas FROM galeria_fotos`).first();
+    return reply2({ items: results.slice(0, 48), more: results.length > 48, pendientes: counts.pendientes || 0, publicadas: counts.publicadas || 0 });
+  }
+  if (path === "galeria" && request.method === "POST") {
+    const upload = await readGaleriaUpload(request);
+    if (!upload) return reply2({ ok: false }, 400);
+    await db.prepare(`INSERT INTO galeria_fotos (nombre,origen,estado,ancho,alto,foto,mini,creada,revisada) VALUES (?,?,?,?,?,?,?,?,?)`)
+      .bind(upload.nombre || "Fotógrafo", "oficial", "aprobada", upload.ancho, upload.alto, upload.fotoBytes, upload.miniBytes, Date.now(), Date.now()).run();
+    return reply2({ ok: true }, 201);
+  }
+  const one = path.match(/^galeria\/(\d{1,12})(?:\/(mini|foto))?$/);
+  if (!one) return null;
+  const id = Number(one[1]);
+  if (one[2] && request.method === "GET") {
+    const row = await db.prepare(`SELECT ${one[2]} FROM galeria_fotos WHERE id=?`).bind(id).first();
+    return row ? galeriaImage(row, one[2], "private, max-age=3600") : reply2({ ok: false }, 404);
+  }
+  if (!one[2] && request.method === "POST") {
+    const row = await db.prepare("UPDATE galeria_fotos SET estado='aprobada', revisada=? WHERE id=? RETURNING id").bind(Date.now(), id).first();
+    return reply2({ ok: !!row }, row ? 200 : 404);
+  }
+  if (!one[2] && request.method === "DELETE") {
+    const row = await db.prepare("DELETE FROM galeria_fotos WHERE id=? RETURNING id").bind(id).first();
+    return reply2({ ok: !!row }, row ? 200 : 404);
+  }
+  return null;
 }
 
 // ../export/Codigo/worker/admin.js
@@ -385,6 +570,8 @@ async function administer(request, url, env) {
     }
     if (path === "overview" && request.method === "GET") return reply2(await pushSummary(db));
     if (path === "notificaciones" && request.method === "POST") return reply2(await pushBroadcast(request, env));
+    if (path.startsWith("programados")) { const r = await programados(request, url, env, path); if (r) return r; }
+    if (path.startsWith("galeria")) { const r = await adminGaleria(request, url, env, path); if (r) return r; }
     if (path === "confirmations" && ["GET", "DELETE"].includes(request.method)) {
       const deleting = request.method === "DELETE";
       const revision = deleting ? (await readJSON(request, 1024))?.revision : void 0;
@@ -477,6 +664,8 @@ var index_default = {
     if (url.pathname.startsWith("/api/quiz/")) return quiz(request, url, env.DB);
     if (url.pathname.startsWith("/api/admin/")) return administer(request, url, env);
     if (url.pathname === "/api/notificaciones" || url.pathname.startsWith("/api/notificaciones/")) return notifications(request, url, env);
+    if (url.pathname === "/api/cron/avisos" && request.method === "POST") return runProgramados(request, env);
+    if (url.pathname === "/api/galeria" || url.pathname.startsWith("/api/galeria/")) return galeria(request, url, env);
     if (url.pathname !== "/api/confirmacion") return env.ASSETS.fetch(request);
     if (request.method === "GET") {
       try {

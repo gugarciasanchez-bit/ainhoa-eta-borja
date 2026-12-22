@@ -1,0 +1,11 @@
+# Worker que cada minuto pide a la web que envíe los avisos programados que ya tocan.
+name = "ainhoa-eta-borja-avisos"
+main = "index.js"
+compatibility_date = "2024-09-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SITE = "https://www.ainhoaetaborja.es"

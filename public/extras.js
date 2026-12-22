@@ -21,16 +21,26 @@ const apps = [
     icon: '<rect x="5" y="7" width="22" height="18" rx="2"/><circle cx="12" cy="13" r="2"/><path d="m5 22 7-6 5 4 4-3 6 5"/>'},
 ];
 
+// Vista previa desde el panel: /galeria?vista-previa o /cuanto-nos-conoces?vista-previa
+const preview = () => new URLSearchParams(location.search).has('vista-previa');
+
 export function renderExtras(root, view) {
   if (view === 'quiz') {
-    if (proximamente.includes('quiz')) return renderComingSoon(root, 'quiz', 'NUESTRA HISTORIA', '¿Cuánto nos conoces?');
+    if (proximamente.includes('quiz') && !preview()) return renderComingSoon(root, 'quiz', 'NUESTRA HISTORIA', '¿Cuánto nos conoces?');
     renderQuiz(root);
     requestJSON('/api/quiz/status').then(({enabled})=>{
       if (enabled && root.isConnected) renderRankedQuiz(root);
     }).catch(()=>{});
     return;
   }
-  if (view === 'gallery') return renderComingSoon(root, 'galeria', 'NUESTROS MOMENTOS', 'Galería');
+  if (view === 'gallery') {
+    if (proximamente.includes('galeria') && !preview()) return renderComingSoon(root, 'galeria', 'NUESTROS MOMENTOS', 'Galería');
+    root.textContent = 'Cargando…';
+    import('/galeria.js?v=1').then(({renderGallery}) => {
+      if (root.isConnected) renderGallery(root, {heading, back, preview: proximamente.includes('galeria')});
+    }).catch(() => { if (root.isConnected) root.textContent = 'No hemos podido abrir la galería.'; });
+    return;
+  }
   root.innerHTML = `<h1 class="extras-launcher-title">Extras</h1>
     <ul class="extras-launcher">${apps.map(app => `<li><a href="${app.href}">
         <span class="extras-app-icon ${app.className}" aria-hidden="true"><svg viewBox="0 0 32 32">${app.icon}</svg></span><span>${app.label}</span>

@@ -1,3 +1,6 @@
+import {proximamente} from '/avisos.js?v=1';
+import {preparePhoto, photoForm} from '/galeria.js?v=1';
+
 const element = id => document.getElementById(id);
 const login = element('login');
 const panel = element('panel');
@@ -7,7 +10,10 @@ const more = element('more');
 const confirm = element('confirm');
 confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
-const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',notifications:'Avisos a invitados'};
+const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados'};
+const previewPages = {galeria:['Galería','/galeria?vista-previa'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces?vista-previa']};
+let galleryState = 'pendiente';
+const madrid = ms => new Date(ms).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium',timeStyle:'short'});
 const fold = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 let key = sessionStorage.getItem('wedding-admin-key') || '';
 let generation = 0;
@@ -144,6 +150,23 @@ function renderOverview(summary,attendance) {
   }
   items.append(grid);
   if (!attendance || attendance.partial) items.append(text('p',attendance?'Las cifras de asistencia muestran solo las respuestas disponibles en la app.':'No se han podido consultar las confirmaciones.'));
+  const hidden = proximamente.filter(topic => previewPages[topic]);
+  if (hidden.length) {
+    const box = document.createElement('section');
+    box.className = 'admin-preview';
+    box.append(text('h3','Páginas sin publicar'), text('p','Los invitados ven «Próximamente». Desde aquí puedes ver cómo quedarán.'));
+    const list = document.createElement('div');
+    list.className = 'actions';
+    for (const topic of hidden) {
+      const [label, href] = previewPages[topic];
+      const link = text('a', 'Ver ' + label);
+      link.href = href;
+      link.className = 'admin-link-button';
+      list.append(link);
+    }
+    box.append(list);
+    items.append(box);
+  }
   const reset = document.createElement('details');
   reset.className = 'admin-reset';
   reset.append(text('summary','Reiniciar datos de la app'),
@@ -219,7 +242,87 @@ function renderAttendance(data) {
   paint();
 }
 
-function renderNotifications(data) {
+async function authImage(img, path) {
+  try {
+    const response = await request(path);
+    const url = URL.createObjectURL(await response.blob());
+    img.addEventListener('load', () => URL.revokeObjectURL(url), {once: true});
+    img.src = url;
+  } catch { img.alt = 'No se ha podido cargar'; }
+}
+
+function renderAdminGallery(data, append) {
+  if (!append) {
+    const bar = document.createElement('section');
+    bar.className = 'admin-gallery-bar';
+    const tabs = document.createElement('div');
+    tabs.className = 'admin-tabs';
+    for (const [value, label] of [['pendiente', `Por revisar (${data.pendientes})`], ['aprobada', `Publicadas (${data.publicadas})`]]) {
+      const tab = button(label, () => { galleryState = value; load('gallery'); });
+      tab.setAttribute('aria-pressed', String(galleryState === value));
+      tabs.append(tab);
+    }
+    const file = document.createElement('input');
+    file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
+    const upload = button('Subir fotos del fotógrafo', () => file.click());
+    const progress = text('p', '');
+    progress.setAttribute('role', 'status');
+    file.onchange = async () => {
+      const files = [...file.files];
+      file.value = '';
+      if (!files.length) return;
+      upload.disabled = true;
+      let ok = 0;
+      for (const [i, selected] of files.entries()) {
+        progress.textContent = `Subiendo ${i + 1} de ${files.length}…`;
+        try {
+          const response = await fetch('/api/admin/galeria', {method: 'POST', headers: {'Authorization': 'Bearer ' + key}, body: photoForm(await preparePhoto(selected), 'Fotógrafo')});
+          if (response.ok) ok++;
+        } catch {}
+      }
+      upload.disabled = false;
+      progress.textContent = `${ok} de ${files.length} fotos publicadas en «Del fotógrafo».`;
+      if (galleryState === 'aprobada') load('gallery');
+    };
+    bar.append(tabs, upload, file, progress);
+    items.append(bar);
+  }
+  if (!data.items.length && !append) {
+    items.append(text('p', galleryState === 'pendiente' ? 'No hay fotos pendientes de revisar.' : 'Todavía no hay fotos publicadas.'));
+    return;
+  }
+  for (const item of data.items) {
+    const card = document.createElement('article');
+    card.className = 'admin-photo';
+    const img = document.createElement('img');
+    img.alt = 'Foto de ' + item.nombre;
+    img.style.aspectRatio = `${item.ancho} / ${item.alto}`;
+    authImage(img, `galeria/${item.id}/mini`);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const remove = async (event, message) => {
+      const control = event.currentTarget;
+      if (!await askDelete(message)) return;
+      control.disabled = true;
+      try { await request(`galeria/${item.id}`, 'DELETE'); card.remove(); status.textContent = 'Foto eliminada.'; }
+      catch { status.textContent = 'No se ha podido eliminar la foto.'; }
+    };
+    if (item.origen !== 'oficial' && galleryState === 'pendiente') {
+      actions.append(button('Publicar', async event => {
+        event.currentTarget.disabled = true;
+        const control = event.currentTarget;
+        try { await request(`galeria/${item.id}`, 'POST', {}); card.remove(); status.textContent = 'Foto publicada.'; }
+        catch { status.textContent = 'No se ha podido publicar.'; control.disabled = false; }
+      }), button('Rechazar', event => remove(event, 'La foto se borrará y no se publicará.'), 'danger'));
+    } else {
+      actions.append(button('Eliminar', event => remove(event, 'La foto dejará de verse en la galería y se borrará.'), 'danger'));
+    }
+    card.append(img, text('h3', item.nombre), text('p', (item.origen === 'oficial' ? 'Fotógrafo · ' : '') + madrid(item.creada)), actions);
+    items.append(card);
+  }
+}
+
+async function renderNotifications(data) {
   const counts = data.notifications ?? {total:0, quiz:0, galeria:0, autobus:0};
   const grid = document.createElement('div');
   grid.className = 'admin-overview';
@@ -240,18 +343,36 @@ function renderNotifications(data) {
       <option value="quiz">Quienes esperan el quiz</option>
       <option value="autobus">Quienes esperan los horarios del autobús</option>
     </select></label>
-    <label>Título<input name="title" maxlength="80" required placeholder="Ej.: ¡Ya tenemos los horarios del autobús!"></label>
+    <label>Título<input name="title" maxlength="80" required placeholder="Ej.: Horarios del autobús"></label>
     <label>Mensaje<textarea name="body" maxlength="240" rows="3" placeholder="Ej.: Entra en Lugar para ver los puntos de salida."></textarea></label>
     <label>Al tocar el aviso se abre<select name="url">${pageOptions.map(([value,label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
+    <fieldset class="admin-when"><legend>Cuándo</legend>
+      <label class="admin-radio"><input type="radio" name="when" value="now" checked> Ahora</label>
+      <label class="admin-radio"><input type="radio" name="when" value="later"> Programar</label>
+      <input type="datetime-local" name="sendAt" hidden aria-label="Fecha y hora del envío (hora de España)">
+    </fieldset>
     <div class="actions"><button type="button" data-test>Enviarme una prueba</button><button type="submit">Enviar aviso</button></div>
     <p class="muted">La prueba llega solo a este dispositivo si en él has activado los avisos desde la invitación.</p>
     <p role="status"></p>`;
   const feedback = form.querySelector('[role=status]');
+  const submit = form.querySelector('[type=submit]');
+  const sendAt = form.elements.sendAt;
   const topicPage = {galeria:'/galeria', quiz:'/cuanto-nos-conoces', autobus:'/como-llegar', todos:'/'};
   form.elements.topic.onchange = () => { form.elements.url.value = topicPage[form.elements.topic.value]; };
+  const pad = n => String(n).padStart(2, '0');
+  const localValue = date => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  form.addEventListener('change', event => {
+    if (event.target.name !== 'when') return;
+    const later = form.elements.when.value === 'later';
+    sendAt.hidden = !later;
+    sendAt.required = later;
+    if (later && !sendAt.value) { const d = new Date(Date.now() + 3600e3); d.setMinutes(0); sendAt.value = localValue(d); }
+    sendAt.min = localValue(new Date());
+    submit.textContent = later ? 'Programar aviso' : 'Enviar aviso';
+  });
   const message = extra => ({title: form.elements.title.value, body: form.elements.body.value, url: form.elements.url.value, ...extra});
   const failure = reason => reason === 'keys' ? 'Las notificaciones aún no están configuradas en Cloudflare.'
-    : reason === 'title' ? 'Escribe un título.' : null;
+    : reason === 'title' ? 'Escribe un título.' : reason === 'date' ? 'Elige una fecha y hora futuras.' : null;
   form.querySelector('[data-test]').onclick = async event => {
     const control = event.currentTarget;
     if (!form.elements.title.value.trim()) { feedback.textContent = 'Escribe un título para la prueba.'; return; }
@@ -266,13 +387,29 @@ function renderNotifications(data) {
     } catch { feedback.textContent = 'No se ha podido enviar la prueba.'; }
     finally { control.disabled = false; }
   };
+  const audienceOf = topic => ({galeria:counts.galeria, quiz:counts.quiz, autobus:counts.autobus, todos:counts.total}[topic]);
   form.onsubmit = async event => {
     event.preventDefault();
     const topic = form.elements.topic.value;
-    const audience = {galeria:counts.galeria, quiz:counts.quiz, autobus:counts.autobus, todos:counts.total}[topic];
+    if (form.elements.when.value === 'later') {
+      const when = new Date(sendAt.value).getTime();
+      if (!when || when < Date.now() + 60e3) { feedback.textContent = 'Elige una fecha y hora futuras.'; return; }
+      submit.disabled = true;
+      try {
+        const response = await fetch('/api/admin/programados', {method:'POST', headers:{'Authorization':'Bearer ' + key, 'Content-Type':'application/json'}, body: JSON.stringify(message({topic, sendAt: when}))});
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.reason || 'save');
+        feedback.textContent = `Aviso programado para el ${madrid(when)}.`;
+        form.elements.title.value = form.elements.body.value = '';
+        await paintScheduled();
+      } catch (error) {
+        feedback.textContent = failure(error.message) ?? 'No se ha podido programar el aviso.';
+      } finally { submit.disabled = false; }
+      return;
+    }
+    const audience = audienceOf(topic);
     if (!audience) { feedback.textContent = 'Nadie ha activado avisos para esa opción todavía.'; return; }
     if (!window.confirm(`Se enviará el aviso a ${audience} ${audience === 1 ? 'dispositivo' : 'dispositivos'}. ¿Continuar?`)) return;
-    const submit = form.querySelector('[type=submit]');
     submit.disabled = true;
     let sent = 0, failed = 0, removed = 0, after = '';
     try {
@@ -290,7 +427,35 @@ function renderNotifications(data) {
       feedback.textContent = failure(error.message) ?? `No se ha podido terminar el envío (${sent} enviados).`;
     } finally { submit.disabled = false; }
   };
-  items.append(grid, form);
+
+  const scheduled = document.createElement('section');
+  scheduled.className = 'admin-scheduled';
+  const audienceNames = {null:'Todos', quiz:'Esperan el quiz', galeria:'Esperan la galería', autobus:'Esperan el autobús'};
+  const stateNames = {pendiente:'Programado', enviando:'Enviándose', enviado:'Enviado', cancelado:'Cancelado'};
+  async function paintScheduled() {
+    let list = [];
+    try { list = (await (await request('programados')).json()).items; } catch {}
+    scheduled.replaceChildren(text('h3','Avisos programados'));
+    if (!list.length) { scheduled.append(text('p','No hay avisos programados.')); return; }
+    for (const item of list) {
+      const row = document.createElement('article');
+      row.className = 'admin-scheduled-item is-' + item.estado;
+      row.append(text('strong', item.title), text('p', item.body || ''),
+        text('p', `${stateNames[item.estado]} · ${madrid(item.sendAt)} · ${audienceNames[item.topic]}` + (item.estado === 'enviado' ? ` · ${item.sent} entregados` : '')));
+      if (item.estado === 'pendiente') {
+        row.append(button('Cancelar', async event => {
+          const control = event.currentTarget;
+          if (!await askDelete('El aviso no se enviará.')) return;
+          control.disabled = true;
+          try { await request('programados/' + item.id, 'DELETE'); await paintScheduled(); }
+          catch { status.textContent = 'No se ha podido cancelar (puede que ya se esté enviando).'; }
+        }, 'danger'));
+      }
+      scheduled.append(row);
+    }
+  }
+  items.append(grid, form, scheduled);
+  await paintScheduled();
 }
 
 async function load(section, append = false) {
@@ -306,14 +471,18 @@ async function load(section, append = false) {
   more.hidden = true;
   status.textContent = 'Cargando…';
   try {
-    const data = await (await request(section === 'notifications' ? 'overview' : section)).json();
+    const path = section === 'notifications' ? 'overview'
+      : section === 'gallery' ? 'galeria?' + new URLSearchParams({estado: galleryState, ...(append && cursor ? {antes: cursor} : {})})
+      : section;
+    const data = await (await request(path)).json();
     if (current !== generation) return;
     if (section === 'overview') {
       const attendance=await request('confirmations').then(response=>response.json()).catch(()=>null);
       if (current !== generation) return;
       renderOverview(data,attendance);
     } else if (section === 'confirmations') renderAttendance(data);
-    else if (section === 'notifications') renderNotifications(data);
+    else if (section === 'notifications') await renderNotifications(data);
+    else if (section === 'gallery') renderAdminGallery(data, append);
     cursor = data.items?.at(-1)?.id;
     more.hidden = !data.more;
     more.onclick = ()=>load(section,true);

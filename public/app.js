@@ -213,7 +213,7 @@ if(i===5 || i===8 || i===9){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery'}[i];
-  import('/extras.js?v=20').then(({renderExtras})=>{
+  import('/extras.js?v=21').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';

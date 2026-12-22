@@ -21,3 +21,16 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Desde `/admin` › Avisos se ve cuántos esperan cada cosa y se envía el aviso.
 - Las claves de los avisos se crearon con la Action «Configurar notificaciones» y están en
   Cloudflare como `VAPID_PRIVATE_JWK`.
+
+## Galería
+- `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
+- Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
+  Allí también se suben las fotos del fotógrafo, que aparecen en «Del fotógrafo».
+- Vista previa mientras está sin publicar: `/galeria?vista-previa` (enlace en `/admin` › Resumen).
+- Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
+
+## Avisos programados
+- En `/admin` › Avisos se elige «Ahora» o «Programar» con fecha y hora (hora de España).
+- `cron/`: Worker de Cloudflare que cada minuto llama a `/api/cron/avisos` para enviar los que tocan.
+- Configuración única: Action «Configurar avisos programados» (crea la clave `CRON_SECRET`
+  en el Worker y en la web). El token de Cloudflare necesita permiso de Workers Scripts: Edit.

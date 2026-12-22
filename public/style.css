@@ -1327,3 +1327,39 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .bus-notify p { margin: 0 0 .7rem; }
 .bus-notify [data-notify]:disabled { opacity: 1; background: #c6dfcb; color: #23392d; border-color: #c6dfcb; }
 .bus-notify-status:not(:empty) { margin: .7rem 0 0; font-size: .92rem; }
+/* Galería */
+.galeria-preview { max-width: 42rem; margin: 0 auto 1rem; padding: .6rem 1rem; border: 1px dashed var(--gold); border-radius: .7rem; text-align: center; font-size: .9rem; background: #fbf3e4; }
+.galeria-tabs:not([hidden]) { display: flex; justify-content: center; gap: .5rem; margin: 0 auto 1.2rem; }
+.galeria-tabs button { background: transparent; border: 1px solid var(--pearl); border-radius: 2rem; padding: .7rem 1.1rem; box-shadow: none; font-size: .85rem; }
+.galeria-tabs button[aria-selected=true] { background: var(--midnight); color: var(--ivory); border-color: var(--midnight); }
+.galeria-upload { text-align: center; }
+.galeria-upload p { max-width: 28rem; margin-inline: auto; }
+.galeria-name { max-width: 22rem; margin: .8rem auto 1rem; text-align: left; font-size: .85rem; font-weight: 600; }
+.galeria-name input { margin-top: .35rem; border: 1px solid var(--pearl); border-radius: .5rem; padding: .7rem .8rem; background: #fffdf8; }
+.galeria-pick { cursor: pointer; }
+.galeria-pick.is-busy { opacity: .6; pointer-events: none; }
+.galeria-upload-status:not(:empty) { margin-top: .9rem; font-size: .92rem; }
+.galeria-grid { columns: 2 9rem; column-gap: .9rem; max-width: 70rem; margin: 1.4rem auto 0; }
+@media (min-width: 801px) { .galeria-grid { columns: 4 12rem; column-gap: 1.2rem; } }
+.galeria-item { display: block; width: 100%; margin: 0 0 .9rem; padding: .5rem .5rem .55rem; break-inside: avoid; background: #fffdf8; border: 1px solid var(--pearl); border-radius: .35rem; box-shadow: 0 6px 16px #2c3e5014; text-align: left; transition: transform .35s var(--ease-cinema, ease), box-shadow .35s; }
+.galeria-item:nth-child(3n+1) { transform: rotate(-.8deg); }
+.galeria-item:nth-child(3n+2) { transform: rotate(.6deg); }
+.galeria-item:hover, .galeria-item:focus-visible { transform: translateY(-3px) rotate(0); box-shadow: 0 10px 22px #2c3e5024; background: #fffdf8; }
+.galeria-item img { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; border-radius: .2rem; background: var(--pearl); }
+.galeria-item span { display: block; margin-top: .45rem; font: italic 1rem var(--font-display, serif); letter-spacing: 0; color: var(--midnight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.galeria-empty { text-align: center; margin: 1.5rem auto; color: #5a6b66; }
+.galeria-more { display: block; margin: 1rem auto 2rem; }
+.galeria-more[hidden] { display: none; }
+.galeria-visor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #1b2733f2; color: var(--ivory); }
+.galeria-visor[open] { display: grid; place-items: center; }
+.galeria-visor::backdrop { background: #1b2733e6; }
+.galeria-visor figure { margin: 0; display: grid; justify-items: center; gap: .7rem; padding: 3.5rem 1rem 5rem; }
+.galeria-visor img { max-width: min(94vw, 70rem); max-height: calc(100dvh - 10rem); object-fit: contain; border: 6px solid #fffdf8; border-radius: .2rem; }
+.galeria-visor figcaption { font: italic 1.3rem var(--font-display, serif); }
+.galeria-visor button { position: absolute; background: #fffdf81f; color: var(--ivory); border: 1px solid #fffdf855; border-radius: 50%; width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; line-height: 1; box-shadow: none; }
+.galeria-visor button:hover { background: #fffdf838; transform: none; }
+.galeria-close { top: max(1rem, env(safe-area-inset-top)); right: 1rem; }
+.galeria-prev { left: 1rem; top: 50%; translate: 0 -50%; }
+.galeria-next { right: 1rem; top: 50%; translate: 0 -50%; }
+.galeria-visor button[hidden] { display: none; }
+.galeria-download { position: absolute; bottom: max(1.2rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; color: var(--ivory); text-decoration: underline; text-underline-offset: .25em; font-size: .9rem; }
