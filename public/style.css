@@ -1375,6 +1375,7 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .calendar-grid .is-marked b { font-weight: 700; }
 .calendar-grid .is-birthday b, .calendar-symbol.is-birthday { background: var(--gold); }
 .calendar-grid .is-proposal b, .calendar-symbol.is-proposal { background: var(--blue); }
+.calendar-grid :is(.is-met, .is-kiss, .is-together) b, .calendar-symbol:is(.is-met, .is-kiss, .is-together) { background: #ecd6b8; }
 .calendar-grid .is-wedding b, .calendar-symbol.is-wedding { background: var(--midnight); color: var(--ivory); }
 .calendar-grid .is-range, .calendar-symbol.is-honeymoon { background: #c3d0c8; }
 .calendar-grid .is-first { border-radius: 1.2rem 0 0 1.2rem; }
@@ -1385,3 +1386,5 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .calendar-symbol svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .calendar-events time { display: block; font-size: .82rem; color: #5a6b66; }
 .calendar-events strong { display: block; font-weight: 600; }
+.calendar-save { display: inline-block; padding: .45rem 0; font-size: .85rem; text-decoration: underline; text-underline-offset: .25em; }
+@media (min-width: 801px) { .calendar-month:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .625rem); } }

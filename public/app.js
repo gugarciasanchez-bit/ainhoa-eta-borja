@@ -227,7 +227,7 @@ if(i===5 || i===8 || i===9){
 if(i===calendarIndex){
   const calendarView = document.createElement('section');
   app.replaceChildren(calendarView);
-  import('/calendario.js?v=1').then(({renderCalendar})=>{
+  import('/calendario.js?v=2').then(({renderCalendar})=>{
     if(calendarView.isConnected) renderCalendar(calendarView);
   }).catch(()=>{
     if(calendarView.isConnected) calendarView.textContent='No hemos podido abrir el calendario.';
