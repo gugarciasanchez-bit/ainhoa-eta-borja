@@ -1,6 +1,6 @@
 // Calendario: fechas señaladas de 2027.
 // Para añadir una fecha, ponla en `dates` y su traducción en language.js.
-// Los meses que tienen alguna fecha aparecen solos.
+// Se muestran los meses de `shownMonths`, tengan o no alguna fecha.
 const year = 2027;
 const dates = [
   {from: '01-05', kind: 'birthday', when: '5 de enero', name: 'Cumpleaños de Borja'},
@@ -13,6 +13,7 @@ const dates = [
   {from: '06-21', to: '07-05', kind: 'honeymoon', when: 'Del 21 de junio al 5 de julio', name: 'Luna de miel en China'},
 ];
 const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const shownMonths = months.slice(0, 7); // de enero a julio
 const weekdays = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
 const symbols = {
@@ -32,7 +33,6 @@ function monthCard(name, index) {
   const month = pad(index + 1);
   const length = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
   const events = eventsBetween(`${month}-01`, `${month}-${length}`);
-  if (!events.length) return '';
   const firstColumn = (new Date(Date.UTC(year, index, 1)).getUTCDay() + 6) % 7 + 1;
   const days = Array.from({length}, (_, i) => {
     const day = `${month}-${pad(i + 1)}`;
@@ -48,14 +48,14 @@ function monthCard(name, index) {
   return `<section class="calendar-month" aria-labelledby="calendar-${month}">
     <h2 id="calendar-${month}">${name}</h2>
     <div class="calendar-grid" aria-hidden="true">${weekdays.map(day => `<small>${day}</small>`).join('')}${days}</div>
-    <ul class="calendar-events">${events.map(event => `<li>
+    ${events.length ? `<ul class="calendar-events">${events.map(event => `<li>
       <span class="calendar-symbol is-${event.kind}" aria-hidden="true"><svg viewBox="0 0 24 24">${symbols[event.kind]}</svg></span>
       <div><time datetime="${year}-${event.from}${event.to ? `/${year}-${event.to}` : ''}">${event.when}</time><strong>${event.name}</strong>${event.kind === 'wedding' ? '<a class="calendar-save" href="/boda.ics" download>Guardar la boda en el calendario</a>' : ''}</div>
-    </li>`).join('')}</ul>
+    </li>`).join('')}</ul>` : ''}
   </section>`;
 }
 
 export function renderCalendar(root) {
   root.innerHTML = `<div class="page-title"><div class="eyebrow">FECHAS SEÑALADAS · ${year}</div><h1>Calendario</h1></div>
-    <div class="calendar-months">${months.map(monthCard).join('')}</div>`;
+    <div class="calendar-months">${shownMonths.map(monthCard).join('')}</div>`;
 }

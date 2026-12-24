@@ -18,7 +18,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 
 ## Calendario
 
-- `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Solo se muestran los meses con alguna fecha.
+- `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Se muestran de enero a julio (`shownMonths`).
 - Cada texto nuevo lleva su traducción en `public/language.js`.
 
 ## Extras y avisos
