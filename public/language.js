@@ -357,6 +357,7 @@
     ['14 años desde que nos conocimos', '14 urte elkar ezagutu genuenetik'],
     ['14 años desde nuestro primer beso', '14 urte gure lehen muxutik'],
     ['14 años desde que empezamos a salir', '14 urte elkarrekin irteten hasi ginenetik'],
+    ['Pulsa en los días de color para ver qué celebramos.', 'Sakatu koloretako egunak zer ospatzen dugun ikusteko.'],
     ['LA PROGRAMACIÓN', 'EGITARAUA'],
     ['Horario pendiente de confirmar', 'Ordutegia baieztatzeko dago'],
     ['Todos los momentos tendrán lugar en el baserri Pagaigoikoa.', 'Ekitaldi guztiak Pagaigoikoa baserrian izango dira.'],
