@@ -1,3 +1,25 @@
+// Pages no responde a las peticiones por trozos (Range), y Safari las necesita para reproducir y saltar en un vídeo.
+async function videoRange(request, env) {
+  const headers = new Headers(request.headers);
+  const range = /^bytes=(\d*)-(\d*)$/.exec(headers.get("Range"));
+  for (const name of ["Range", "If-Range", "If-None-Match", "If-Modified-Since"]) headers.delete(name);
+  const asset = await env.ASSETS.fetch(new Request(request.url, { method: request.method, headers }));
+  if (asset.status !== 200 || request.method !== "GET" || !range || !range[1] && !range[2]) return asset;
+  const file = await asset.arrayBuffer();
+  const size = file.byteLength;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  const result = new Headers(asset.headers);
+  result.set("Accept-Ranges", "bytes");
+  if (start > end) {
+    result.set("Content-Range", `bytes */${size}`);
+    result.delete("Content-Length");
+    return new Response(null, { status: 416, headers: result });
+  }
+  result.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  result.set("Content-Length", String(end - start + 1));
+  return new Response(file.slice(start, end + 1), { status: 206, headers: result });
+}
 // Sesiones de invitados (cookie y tabla heredadas de ABstagram; se mantienen para no perder confirmaciones)
 async function readJSON(request, limit) {
   if (Number(request.headers.get("Content-Length")) > limit) throw new RangeError();
@@ -666,6 +688,7 @@ var index_default = {
     if (url.pathname === "/api/notificaciones" || url.pathname.startsWith("/api/notificaciones/")) return notifications(request, url, env);
     if (url.pathname === "/api/cron/avisos" && request.method === "POST") return runProgramados(request, env);
     if (url.pathname === "/api/galeria" || url.pathname.startsWith("/api/galeria/")) return galeria(request, url, env);
+    if (url.pathname.startsWith("/videos/instalar/") && request.headers.has("Range")) return videoRange(request, env);
     if (url.pathname !== "/api/confirmacion") return env.ASSETS.fetch(request);
     if (request.method === "GET") {
       try {

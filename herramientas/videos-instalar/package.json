@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Genera los vídeos que enseñan a instalar la invitación en el móvil",
+  "scripts": { "generar": "node generar.js" },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5",
+    "@fontsource-variable/montserrat": "^5",
+    "@fontsource-variable/roboto": "^5"
+  }
+}
