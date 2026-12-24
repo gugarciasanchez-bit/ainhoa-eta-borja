@@ -336,7 +336,7 @@ async function renderNotifications(data) {
   form.className = 'admin-notify';
   const pageOptions = [['/','Inicio'],
     // ['/historia','Historia'], // Oculta por ahora: ver showStory en app.js
-    ['/el-gran-dia','El día'],['/como-llegar','Lugar'],
+    ['/el-gran-dia','El día'],['/calendario','Calendario'],['/como-llegar','Lugar'],
     ['/confirmar','Confirmar'],['/extras','Extras'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/contacto','Contacto']];
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">

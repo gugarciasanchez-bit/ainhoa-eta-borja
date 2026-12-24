@@ -23,14 +23,14 @@ const previewMode = new URLSearchParams(location.search).has('vista-previa');
 if (!isMobile || isInstalled || previewMode) {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = '/style.css?v=115';
+  sheet.href = '/style.css?v=116';
   document.head.append(sheet);
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
   window.applyWeddingLanguage?.();
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=115';
+  appScript.src = '/app.js?v=116';
   document.body.append(appScript);
 } else {
   document.querySelector('#guide').textContent = 'Añade la invitación a tu pantalla de inicio y ábrela desde el icono AB.';
