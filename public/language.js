@@ -373,7 +373,7 @@
     ['Ceremonia y celebración en el mismo recinto. Más detalles próximamente.', 'Zeremonia eta ospakizuna leku berean izango dira. Laster emango ditugu xehetasun gehiago.'],
     ['EL DESTINO', 'HELMUGA'],
     ['BASERRI PAGAIGOIKOA', 'PAGAIGOIKOA BASERRIA'],
-    ['Ainhoa y Borja besándose en el balcón de Pagaigoikoa', 'Ainhoa eta Borja Pagaigoikoako balkoian elkarri muxu ematen'],
+    ['Ainhoa y Borja mirándose en el balcón de Pagaigoikoa', 'Ainhoa eta Borja Pagaigoikoako balkoian elkarri begira'],
     ['El lugar que nos enamoró desde el primer momento', 'Lehen unetik maitemindu gintuen lekua'],
     ['EN EL CORAZÓN DE URDAIBAI', 'URDAIBAIREN BIHOTZEAN'],
     ['Este baserri se encuentra en el extremo sur de la Reserva de la Biosfera de Urdaibai, el pulmón de Euskadi.', 'Baserri hau Urdaibaiko Biosfera Erreserbaren hegoaldeko muturrean dago, Euskadiko birikan.'],
