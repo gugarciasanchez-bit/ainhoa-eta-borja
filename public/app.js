@@ -445,10 +445,12 @@ const venuePhotos = [
 
 const venuePage = `
   <section class="venue-scene" aria-labelledby="pagaigoikoa-title">
-    <img src="/historia/fotos/pagaigoikoa.webp" width="1536" height="2048" alt="Ainhoa y Borja besándose en el balcón de Pagaigoikoa">
-    <div class="venue-scene-copy">
-      <h1 id="pagaigoikoa-title">BASERRI PAGAIGOIKOA</h1>
-      <p>El lugar que nos enamoró desde el primer momento</p>
+    <div class="venue-frame">
+      <img src="/como-llegar/mirandonos.webp" width="1512" height="2016" alt="Ainhoa y Borja mirándose en el balcón de Pagaigoikoa">
+      <div class="venue-scene-copy">
+        <h1 id="pagaigoikoa-title">BASERRI PAGAIGOIKOA</h1>
+        <p>El lugar que nos enamoró desde el primer momento</p>
+      </div>
     </div>
   </section>
   <section class="venue-intro" aria-labelledby="urdaibai-title">
