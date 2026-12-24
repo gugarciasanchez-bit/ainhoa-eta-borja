@@ -21,6 +21,12 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Se muestran de enero a julio (`shownMonths`).
 - Cada texto nuevo lleva su traducción en `public/language.js`.
 
+## Mapa de «Cómo llegar»
+
+- `public/mapa.js`: mapa ilustrado (SVG) con costa, carreteras, montes y recorridos reales
+  (datos de Overture Maps y OpenStreetMap; hay que mantener «© OpenStreetMap»). Los estilos están en `style.css` (`.map-…`).
+- Al pulsarlo, igual que «Abrir mapa», se abre Google Maps. Si cambia, subir su `?v=` en `app.js` y `sw.js`.
+
 ## Extras y avisos
 
 - `public/avisos.js`: lista `proximamente` con las secciones que aún no están publicadas
