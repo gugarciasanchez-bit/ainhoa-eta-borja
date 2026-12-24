@@ -453,10 +453,6 @@ const venuePage = `
       </div>
     </div>
   </section>
-  <section class="venue-intro" aria-labelledby="urdaibai-title">
-    <h2 id="urdaibai-title">EN EL CORAZÓN DE URDAIBAI</h2>
-    <p>Este baserri se encuentra en el extremo sur de la Reserva de la Biosfera de Urdaibai, el pulmón de Euskadi.</p>
-  </section>
   <div class="venue-details">
     <section class="venue-photo-gallery" aria-label="Fotos de Pagaigoikoa">
       <div id="venue-photo-track" class="venue-photo-track">
