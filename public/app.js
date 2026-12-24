@@ -423,22 +423,13 @@ const weddingStory = `
 
 
 const venuePhotos = [
-  {file: 'fachada.jpg', width: 1600, height: 1200, alt: 'Fachada del baserri Pagaigoikoa'},
+  {file: 'fachada-entrada.jpg', width: 1024, height: 768, alt: 'Entrada del baserri Pagaigoikoa'},
   {file: 'con-lea.webp', width: 2048, height: 1536, focus: 50, alt: 'Ainhoa y Lea frente al baserri'},
   {file: 'cartel-pagaigoikoa.jpg', width: 1024, height: 768, alt: 'Cartel de Pagaigoikoa rodeado de flores'},
   {file: 'camino-bosque.jpg', width: 1024, height: 768, alt: 'Camino de acceso entre pinos'},
-  {file: 'lea-entre-pinos.webp', width: 1536, height: 2048, focus: 100, alt: 'Lea en el camino entre los pinos'},
-  {file: 'pinar.webp', width: 1152, height: 2048, focus: 68, alt: 'El valle entre los pinos de Pagaigoikoa'},
   {file: 'banco.webp', width: 2048, height: 1536, focus: 50, alt: 'Un banco bajo los árboles con vistas al valle'},
-  {file: 'vinedo.webp', width: 1536, height: 2048, focus: 68, alt: 'Las viñas al atardecer'},
-  {file: 'vista-aerea.jpg', width: 1024, height: 576, alt: 'Vista aérea del baserri y el jardín'},
-  {file: 'fachada-entrada.jpg', width: 1024, height: 768, alt: 'Entrada del baserri Pagaigoikoa'},
   {file: 'roble.webp', width: 1536, height: 2048, focus: 80, alt: 'El arco de madera bajo el roble'},
   {file: 'ceremonia.jpg', width: 1600, height: 1200, alt: 'Jardín de la ceremonia en Pagaigoikoa'},
-  {file: 'ceremonia-montaje.jpg', width: 1024, height: 682, alt: 'Ceremonia al aire libre bajo el árbol'},
-  {file: 'fachada-y-carpa.jpg', width: 2048, height: 1536, alt: 'Vista del baserri y la carpa'},
-  {file: 'barra-carpa.jpg', width: 2048, height: 1536, alt: 'Barra dentro de la carpa'},
-  {file: 'fachada-vertical.jpg', width: 1536, height: 2048, alt: 'Vista vertical de la fachada del baserri'},
   {file: 'sombreros.webp', width: 1536, height: 2048, focus: 17, alt: 'Ainhoa y Borja lanzando los sombreros desde el balcón'},
   {file: 'balcon-al-atardecer.webp', width: 1731, height: 2048, focus: 53, alt: 'Ainhoa y Borja en el balcón de Pagaigoikoa al atardecer'},
 ];
