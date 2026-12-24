@@ -16,6 +16,11 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La sección Historia está oculta, no borrada: `showStory = false` en `public/app.js`. Mientras tanto `/historia` lleva a Inicio.
 - Para recuperarla: `showStory = true`, descomentar su línea en `public/admin/panel.js` y subir las versiones.
 
+## Calendario
+
+- `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Solo se muestran los meses con alguna fecha.
+- Cada texto nuevo lleva su traducción en `public/language.js`.
+
 ## Extras y avisos
 
 - `public/avisos.js`: lista `proximamente` con las secciones que aún no están publicadas

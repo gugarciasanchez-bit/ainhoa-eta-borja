@@ -1363,3 +1363,25 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .galeria-next { right: 1rem; top: 50%; translate: 0 -50%; }
 .galeria-visor button[hidden] { display: none; }
 .galeria-download { position: absolute; bottom: max(1.2rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; color: var(--ivory); text-decoration: underline; text-underline-offset: .25em; font-size: .9rem; }
+
+/* Calendario */
+.calendar-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; max-width: 60rem; margin: 1.5rem auto 2rem; }
+.calendar-month { background: #fffdf8; border: 1px solid var(--sage); border-radius: 1rem; padding: 1.2rem clamp(.9rem, 4vw, 1.6rem) 1.3rem; }
+.calendar-month h2 { margin: 0 0 .8rem; text-align: center; font: 400 clamp(1.9rem, 6vw, 2.4rem)/1.1 var(--font-display); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: .25rem; text-align: center; }
+.calendar-grid small { padding-bottom: .35rem; font-size: .72rem; font-weight: 600; color: #5a6b66; }
+.calendar-grid span { display: grid; place-items: center; height: 2.4rem; }
+.calendar-grid b { display: grid; place-items: center; width: 2.4rem; max-width: 100%; height: 2.4rem; border-radius: 50%; font-size: .9rem; font-weight: 400; }
+.calendar-grid .is-marked b { font-weight: 700; }
+.calendar-grid .is-birthday b, .calendar-symbol.is-birthday { background: var(--gold); }
+.calendar-grid .is-proposal b, .calendar-symbol.is-proposal { background: var(--blue); }
+.calendar-grid .is-wedding b, .calendar-symbol.is-wedding { background: var(--midnight); color: var(--ivory); }
+.calendar-grid .is-range, .calendar-symbol.is-honeymoon { background: #c3d0c8; }
+.calendar-grid .is-first { border-radius: 1.2rem 0 0 1.2rem; }
+.calendar-grid .is-last { border-radius: 0 1.2rem 1.2rem 0; }
+.calendar-events { list-style: none; margin: 1rem 0 0; padding: .3rem 0 0; border-top: 1px solid var(--pearl); }
+.calendar-events li { display: flex; align-items: center; gap: .85rem; padding-top: .8rem; }
+.calendar-symbol { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+.calendar-symbol svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.calendar-events time { display: block; font-size: .82rem; color: #5a6b66; }
+.calendar-events strong { display: block; font-weight: 600; }
