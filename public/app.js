@@ -24,7 +24,7 @@ if(i===3){
   app.innerHTML = venuePage;
   setupVenuePhotos();
   const mapLink = app.querySelector('.venue-map');
-  import('/mapa.js?v=1').then(({weddingMap}) => {
+  import('/mapa.js?v=2').then(({weddingMap}) => {
     if (mapLink.isConnected) mapLink.innerHTML = weddingMap;
   }).catch(() => mapLink.remove());
   const busNotify = app.querySelector('.bus-notify');
