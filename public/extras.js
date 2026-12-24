@@ -1,4 +1,4 @@
-import {proximamente, setupNotifyButton} from '/avisos.js?v=1';
+import {proximamente, setupNotifyButton} from '/avisos.js?v=2';
 
 const questions = [
   ['¿Cuándo nos conocimos?', ['6 de abril de 2013', '19 de junio de 2016', '2 de enero de 2020'], 0],

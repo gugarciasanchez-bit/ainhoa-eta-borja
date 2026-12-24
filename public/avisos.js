@@ -21,12 +21,13 @@ const withPending = topic => [topic, ...proximamente].filter((t, i, all) => all.
 
 // Conecta un botón de «Activar notificaciones» y su texto de estado.
 // Una sola activación sirve para todas las secciones pendientes y se recuerda.
-export function setupNotifyButton(button, status, topic, doneText = 'Te avisaremos en cuanto esté disponible.') {
+export function setupNotifyButton(button, status, topic, doneText = 'Te avisaremos en cuanto esté disponible.', onDone) {
   const connected = () => button.isConnected;
   const done = () => {
     button.textContent = 'Notificaciones activadas';
     button.disabled = true;
     status.textContent = doneText;
+    onDone?.();
   };
   if (!supported()) {
     button.hidden = true;
@@ -78,4 +79,38 @@ export function setupNotifyButton(button, status, topic, doneText = 'Te avisarem
       button.disabled = false;
     }
   };
+}
+
+// Primera visita a la app instalada: invita a activar las notificaciones, una sola vez por dispositivo.
+// Tiene que activarse con una pulsación: los móviles no dejan pedir el permiso sin ella.
+const invitationKey = 'ab-invitacion-avisos';
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+export function inviteToNotify() {
+  if (!isInstalled() || !supported() || Notification.permission !== 'default') return;
+  // Si ya hay otra ventana abierta, se deja para la próxima vez.
+  if (document.querySelector('dialog[open]')) return;
+  try {
+    if (localStorage.getItem(invitationKey)) return;
+    localStorage.setItem(invitationKey, '1');
+  } catch { return; }
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'notify-invitation';
+  dialog.setAttribute('aria-labelledby', 'notify-invitation-title');
+  dialog.innerHTML = `
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6a3 3 0 0 1 3 3v1.4A12 12 0 0 1 36 22v8l4 5H8l4-5v-8a12 12 0 0 1 9-11.6V9a3 3 0 0 1 3-3Z"/><path d="M19.5 39a4.5 4.5 0 0 0 9 0"/></svg>
+    <h2 id="notify-invitation-title">¿Quieres estar al tanto de todo?</h2>
+    <p>Activa las notificaciones y te avisaremos de todo lo que vayamos actualizando de la boda.</p>
+    <button type="button" data-notify autofocus>Activar notificaciones</button>
+    <p class="notify-invitation-status" role="status"></p>
+    <form method="dialog"><button>Ahora no</button></form>`;
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  const close = dialog.querySelector('form button');
+  setupNotifyButton(dialog.querySelector('[data-notify]'), dialog.querySelector('[role=status]'), 'general', 'Te avisaremos de cada novedad de la boda.', () => {
+    close.textContent = 'Continuar';
+    close.focus();
+  });
+  dialog.showModal();
 }

@@ -24,7 +24,7 @@ if(i===3){
   app.innerHTML = venuePage;
   setupVenuePhotos();
   const busNotify = app.querySelector('.bus-notify');
-  import('/avisos.js?v=1').then(({setupNotifyButton})=>{
+  import('/avisos.js?v=2').then(({setupNotifyButton})=>{
     if (busNotify.isConnected) setupNotifyButton(busNotify.querySelector('[data-notify]'), busNotify.querySelector('[role=status]'), 'autobus', 'Te avisaremos cuando estén disponibles.');
   }).catch(()=>{});
 }
@@ -217,7 +217,7 @@ if(i===5 || i===8 || i===9){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery'}[i];
-  import('/extras.js?v=21').then(({renderExtras})=>{
+  import('/extras.js?v=22').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -911,6 +911,7 @@ function enhanceScene(revealOnScroll = true) {
     });
   }
   let h=app.querySelector('.hero-content h1');if(h)h.setAttribute('aria-label','Ainhoa y Borja');if(h)h.querySelectorAll(':scope > span').forEach((el,j)=>{el.innerHTML=[...el.textContent].map((c,k)=>`<span class="title-letter" aria-hidden="true" style="--letter-delay:${150+j*150+k*50}ms">${c}</span>`).join('')});app.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{let panel=app.querySelector('.programme,.split');if(panel&&!reducedMotion.matches)panel.animate([{opacity:.4,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:400,easing:'cubic-bezier(.2,.7,.2,1)'})}));}
+const inviteToNotify = () => import('/avisos.js?v=2').then(module => module.inviteToNotify()).catch(() => {});
 // One opening sequence per tab. Its overlay never blocks navigation.
 if (!reducedMotion.matches) {
   const intro = document.createElement('div');
@@ -922,11 +923,15 @@ if (!reducedMotion.matches) {
     clearTimeout(introFallback);
     intro.remove();
     requestAnimationFrame(playCoverFilm);
+    // Deja ver la portada un momento antes de invitar a activar los avisos.
+    setTimeout(inviteToNotify, 1500);
   };
   const introFallback = setTimeout(finishIntro, 4500);
   intro.addEventListener('animationend', event => {
     if (event.animationName === 'curtain-right') finishIntro();
   });
+} else {
+  setTimeout(inviteToNotify, 1500);
 }
 // Bounded pointer movement adds depth only on devices with a precise pointer.
 if(matchMedia('(hover:hover) and (pointer:fine)').matches){app.addEventListener('pointermove',e=>{if(reducedMotion.matches||!app.querySelector('.scene-orbits'))return;let r=app.getBoundingClientRect();app.style.setProperty('--pointer-x',((e.clientX-r.left)/r.width-.5)*14+'px');app.style.setProperty('--pointer-y',((e.clientY-r.top)/r.height-.5)*10+'px')});app.addEventListener('pointerleave',()=>{app.style.setProperty('--pointer-x','0px');app.style.setProperty('--pointer-y','0px')})}

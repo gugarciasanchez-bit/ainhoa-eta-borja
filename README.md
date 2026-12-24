@@ -26,6 +26,8 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - `public/avisos.js`: lista `proximamente` con las secciones que aún no están publicadas
   (`quiz`, `galeria`, `autobus`). Una sola activación de avisos apunta al invitado a todas
   y las tres páginas lo recuerdan.
+- La primera vez que se abre la app instalada, una ventana invita a activar las notificaciones
+  (`inviteToNotify` en `public/avisos.js`). Sale una sola vez por dispositivo y no aparece en el navegador.
 - `public/extras.js`: menú de Extras (Fotomatón, ¿Cuánto nos conoces?, Galería).
 - Lugar (`app.js`): bajo «El autobús» está el botón de avisos para los horarios.
 - Desde `/admin` › Avisos se ve cuántos esperan cada cosa y se envía el aviso.
