@@ -375,8 +375,6 @@
     ['BASERRI PAGAIGOIKOA', 'PAGAIGOIKOA BASERRIA'],
     ['Ainhoa y Borja mirándose en el balcón de Pagaigoikoa', 'Ainhoa eta Borja Pagaigoikoako balkoian elkarri begira'],
     ['El lugar que nos enamoró desde el primer momento', 'Lehen unetik maitemindu gintuen lekua'],
-    ['EN EL CORAZÓN DE URDAIBAI', 'URDAIBAIREN BIHOTZEAN'],
-    ['Este baserri se encuentra en el extremo sur de la Reserva de la Biosfera de Urdaibai, el pulmón de Euskadi.', 'Baserri hau Urdaibaiko Biosfera Erreserbaren hegoaldeko muturrean dago, Euskadiko birikan.'],
     ['Fachada del baserri Pagaigoikoa', 'Pagaigoikoa baserriaren aurrealdea'],
     ['Jardín de la ceremonia en Pagaigoikoa', 'Zeremoniarako lorategia Pagaigoikoan'],
     ['Entrada del baserri Pagaigoikoa', 'Pagaigoikoa baserriko sarrera'],

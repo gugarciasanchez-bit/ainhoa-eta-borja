@@ -1050,27 +1050,15 @@ main[data-page="como-llegar"] {
   padding-inline: 4%;
   text-shadow: 0 1px 3px #101618, 0 2px 14px #101618d9;
 }
-.venue-scene-copy h1, .venue-intro h2 {
+.venue-scene-copy h1 {
   margin: 0;
-  font: 400 clamp(1.9rem, 4.5vw, 3.5rem) / 1.06 var(--font-display);
+  font: 400 7.6cqi / 1.06 var(--font-display);
   text-wrap: balance;
 }
-.venue-scene-copy h1 { font-size: 7.6cqi; }
 .venue-scene-copy p {
   margin: .6rem 0 0;
   font-size: clamp(.85rem, 3.5cqi, 1.25rem);
   line-height: 1.4;
-  text-wrap: balance;
-}
-.venue-intro {
-  padding: clamp(2.25rem, 6vw, 4.5rem) 5% 0;
-  text-align: center;
-}
-.venue-intro p {
-  max-width: 46ch;
-  margin: .9rem auto 0;
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.5;
   text-wrap: balance;
 }
 .venue-details {
