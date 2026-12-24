@@ -23,6 +23,10 @@ if(i===2){
 if(i===3){
   app.innerHTML = venuePage;
   setupVenuePhotos();
+  const mapLink = app.querySelector('.venue-map');
+  import('/mapa.js?v=1').then(({weddingMap}) => {
+    if (mapLink.isConnected) mapLink.innerHTML = weddingMap;
+  }).catch(() => mapLink.remove());
   const busNotify = app.querySelector('.bus-notify');
   import('/avisos.js?v=1').then(({setupNotifyButton})=>{
     if (busNotify.isConnected) setupNotifyButton(busNotify.querySelector('[data-notify]'), busNotify.querySelector('[role=status]'), 'autobus', 'Te avisaremos cuando estén disponibles.');
@@ -462,8 +466,7 @@ const venuePage = `
       <h2 id="venue-directions-title">CÓMO LLEGAR</h2>
       <div class="venue-travel">
         <div class="venue-map-panel">
-          <iframe class="venue-map" title="Mapa del baserri Pagaigoikoa" loading="lazy"
-            src="https://maps.google.com/maps?q=Finca%20Pagaigoikoa%20Muxika%20Bizkaia&amp;output=embed"></iframe>
+          <a class="venue-map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Finca+Pagaigoikoa+Muxika+Bizkaia" aria-label="Abrir mapa"></a>
           <a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Finca+Pagaigoikoa+Muxika+Bizkaia">Abrir mapa</a>
         </div>
         <div class="paper venue-travel-info">
