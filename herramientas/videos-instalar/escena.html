@@ -1,0 +1,121 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Vídeo para instalar la invitación</title>
+<style>
+@font-face{font-family:Neka;src:url('/public/fonts/neka-laurent.ttf')}
+@font-face{font-family:Montserrat;font-weight:100 900;src:url('node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2')}
+@font-face{font-family:Inter;font-weight:100 900;src:url('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')}
+@font-face{font-family:Roboto;font-weight:100 900;src:url('node_modules/@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2')}
+:root{--azul:#2C3E50;--cielo:#A3BFD9;--marfil:#F9F7F1;--oro:#D4AF7F;--perla:#CED2D2;--salvia:#88A096;--teja:#A23D29}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;background:var(--marfil);color:var(--azul);font-family:Montserrat}
+.capa{position:absolute;inset:0}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+/* Marco y rótulo */
+#marco{pointer-events:none}
+#marco:before{content:'';position:absolute;inset:0;border:26px solid var(--marfil)}
+#marco:after{content:'';position:absolute;inset:26px;border:4px solid var(--azul);outline:2px solid var(--oro);outline-offset:-16px}
+#escenario{overflow:hidden}
+#rotulo{position:absolute;left:0;right:0;top:0;height:490px;padding:62px 84px 0;background:var(--marfil);border-bottom:4px solid var(--azul);text-align:center}
+#rotulo:after{content:'';position:absolute;left:0;right:0;bottom:8px;border-bottom:2px solid var(--oro)}
+#paso{display:flex;align-items:center;justify-content:center;gap:26px;font:400 46px Neka;color:var(--azul)}
+#paso:before,#paso:after{content:'';width:120px;border-top:2px solid var(--oro)}
+#texto{height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#frase{font-size:53px;line-height:1.26;font-weight:500;text-wrap:balance}
+#frase b{font-weight:750}
+#nota{font-size:34px;line-height:1.3;font-weight:500;color:#52665e;text-wrap:balance}
+#nota svg{display:inline-block;width:38px;height:38px;vertical-align:-6px}
+
+/* Portada y despedida */
+.cartel{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--cielo)}
+.cartel img.foto{display:block;border:16px solid var(--marfil);outline:3px solid var(--azul);box-shadow:14px 16px 0 #2c3e5038}
+.cartel h1{font:400 96px/1.08 Neka}:lang(eu) #portada h1{font-size:84px}
+.cartel p{font-size:48px;line-height:1.35;font-weight:600}
+#despedida{background:var(--salvia);color:var(--marfil)}
+.telon{position:absolute;top:0;bottom:0;width:50.2%;background:repeating-linear-gradient(90deg,#2C3E50 0 60px,#263748 60px 92px,#314558 92px 120px)}
+#telon-i{left:0;border-right:5px solid var(--oro)}#telon-d{right:0;border-left:5px solid var(--oro)}
+
+/* Móvil: las medidas de dentro son puntos reales de pantalla */
+#movil{position:absolute;left:540px;top:0;transform-origin:0 0;border:9px solid #1d2a37;border-radius:62px;background:#1d2a37;box-shadow:0 0 0 1.5px var(--oro),12px 14px 0 9px #2c3e5030}
+#pantalla{position:absolute;inset:0;border-radius:53px;overflow:hidden;background:var(--marfil);font-family:Inter;font-size:17px;color:#16202a}
+.android #movil{border-radius:46px}.android #pantalla{border-radius:37px;font-family:Roboto}
+.estado{position:absolute;z-index:8;top:0;left:0;right:0;height:54px;padding:18px 32px 0;display:flex;justify-content:space-between;font-weight:600;font-size:16px}
+.estado:after{content:'';width:25px;height:12px;border-radius:4px;background:currentColor;margin-top:4px}
+.isla{position:absolute;z-index:9;left:50%;top:11px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#0c1117}
+.android .estado{height:40px;padding:12px 24px 0;font-size:14px;font-weight:500}
+.android .isla{width:22px;height:22px;top:10px;margin-left:-11px}
+.pagina{position:absolute;inset:0;text-align:center;background:var(--marfil);color:var(--azul);font-family:Montserrat}
+.pagina .logo{display:block;width:84px;margin:0 auto}
+.pagina h2{font:400 37px/1.1 Neka;margin:8px 0 18px}
+.pagina .foto{display:block;width:330px;margin:auto;border:7px solid #fff;outline:1px solid var(--oro)}
+.pagina p{font-size:16px;font-weight:600;margin-top:22px;letter-spacing:.5px}
+.velo{background:#101820}
+.gris{display:block;height:11px;border-radius:6px;background:#1b2a3822}
+
+.barra{position:absolute;left:0;right:0;bottom:0;height:96px;padding:10px 22px 0;display:flex;gap:9px}
+.vidrio{height:48px;border-radius:24px;background:#fff;box-shadow:0 3px 16px #2c3e5030;display:flex;align-items:center;justify-content:center}
+.barra .bola{width:48px;flex:none}.barra svg{width:23px;height:23px}
+.barra .dir{flex:1;justify-content:space-between;padding:0 13px;font-size:14px;font-weight:600}
+.ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.barra18{position:absolute;left:0;right:0;bottom:0;height:134px;background:#f4f3f0;border-top:1px solid #cfd3d3}
+.barra18 .dir{margin:9px 14px 0;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:16px;box-shadow:0 1px 6px #2c3e5022}
+.barra18 .fila{display:flex;justify-content:space-between;padding:8px 22px;color:#2f7cf6}.barra18 svg{width:26px;height:26px}
+.barra18 .ic{width:38px;height:38px}
+
+.menu{position:absolute;background:#fdfdfc;border-radius:30px;padding:13px 0;box-shadow:0 10px 40px #10182045;width:262px}
+.menu .op{height:50px;display:flex;align-items:center;gap:16px;padding:0 24px}
+.menu .op svg{width:24px;height:24px;flex:none}.menu .cuad{width:22px;height:22px;border-radius:6px;background:#1b2a3822}
+.menu hr{border:0;border-top:1px solid #1b2a3820;margin:7px 24px}
+.hoja{position:absolute;left:0;right:0;bottom:0;background:#f2f2f6;border-radius:34px 34px 0 0;overflow:hidden}
+.hoja .cab{display:flex;align-items:center;gap:13px;padding:20px 22px 16px;background:#f2f2f6;position:relative;z-index:2;border-bottom:1px solid #1b2a3818}
+.hoja .cab img{width:46px;border-radius:11px}.hoja .cab b{font-weight:650}.hoja .cab small{display:block;font-size:13px;color:#6b747c;margin-top:2px}
+.circulos{display:flex;gap:19px;padding:20px 22px}.circulos i{width:62px;height:62px;border-radius:17px;background:#1b2a381c;flex:none}
+.lista{margin:4px 16px 18px;border-radius:24px;background:#fff;overflow:hidden}
+.lista .op{height:54px;display:flex;align-items:center;gap:15px;padding:0 18px;border-bottom:1px solid #1b2a3812}
+.lista .op svg{width:25px;height:25px}.lista .cuad{width:23px;height:23px;border-radius:7px;background:#1b2a3820}
+
+.dialogo .barra-t{display:flex;align-items:center;justify-content:space-between;padding:16px;font-weight:650;font-size:16.5px}
+.dialogo .x{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}.dialogo .x svg{width:20px;height:20px}
+.azul{background:#2f7cf6;color:#fff;border-radius:23px;height:44px;padding:0 17px;display:grid;place-items:center;font-weight:600}
+.ficha{background:#fff;display:flex;gap:15px;padding:16px;align-items:center;border-block:1px solid #1b2a3815}
+.ficha img{width:62px;border-radius:14px;border:1px solid #1b2a3815}.ficha div{flex:1}.ficha div b{display:block;font-weight:500;padding-bottom:10px;border-bottom:1px solid #1b2a3815}.ficha div span{display:block;padding-top:10px;color:#8b9299;font-size:15px}
+.app-web{background:#fff;margin-top:34px;height:56px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-block:1px solid #1b2a3815}
+.inter{width:64px;height:30px;border-radius:15px;background:#5fc466;position:relative}.inter:after{content:'';position:absolute;right:2px;top:2px;width:39px;height:26px;border-radius:13px;background:#fff}
+.v18 .azul{background:none;color:#2f7cf6;padding:0 6px}.v18 .app-web{display:none}
+
+.inicio{background-size:cover;background-position:42% 50%}
+.rejilla{position:absolute;left:27px;right:27px;top:84px;display:grid;grid-template-columns:repeat(4,1fr);gap:27px 0;justify-items:center}
+.rejilla i{width:63px;height:63px;border-radius:16px;background:#f9f7f12e}
+.android .rejilla i{border-radius:50%}
+.rejilla .ab{width:80px;text-align:center;color:#fff;font-size:14px;font-weight:600;margin-bottom:-24px}
+.rejilla .ab img{display:block;width:63px;margin:0 auto 6px;border-radius:15px}
+.android .rejilla .ab img{border-radius:50%}
+.app{background:var(--marfil);overflow:hidden}
+.app .logo{position:absolute;width:150px;left:50%;top:50%;margin:-95px -75px}
+.app .cap{position:absolute;left:0;bottom:0;width:100%}
+
+.chrome{position:absolute;left:0;right:0;top:40px;height:60px;background:#eef0f4;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;font-size:16px}
+.chrome .url{flex:1;height:42px;border-radius:21px;background:#fff;display:flex;align-items:center;padding:0 18px;white-space:nowrap;color:#16202a}
+.chrome .pest{width:20px;height:20px;border:2px solid #3c4650;border-radius:5px;margin:0 6px}
+.chrome svg{width:25px;height:25px}
+.android .menu{border-radius:14px;width:292px;padding:9px 0}.android .menu .op{height:48px;padding:0 18px}
+.android .hoja{border-radius:28px 28px 0 0;background:#fafafc}
+.eleg{display:flex;align-items:center;gap:16px;margin:0 16px 12px;padding:15px 16px;border-radius:18px;background:#e9edf3}
+.eleg svg{width:27px;height:27px;flex:none}.eleg b{display:block;font-weight:600;font-size:18px}
+.aviso{position:absolute;left:32px;right:32px;top:330px;background:#fafafc;border-radius:28px;padding:26px 24px 20px}
+.aviso h3{font-weight:500;font-size:23px;margin-bottom:20px}.aviso .l{display:flex;gap:16px;align-items:center;font-size:17px}.aviso .l img{width:50px;border-radius:12px;border:1px solid #1b2a3815}
+.aviso .l small{display:block;color:#6b747c;font-size:14px;margin-top:3px}
+.aviso .b{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;font-weight:600;font-size:16px}.aviso .b span{height:44px;padding:0 20px;display:grid;place-items:center}
+.aviso .b .azul{background:#2a5a8f}
+
+#aro{position:absolute;border:7px solid var(--teja);box-shadow:0 0 0 3px #fff,inset 0 0 0 3px #fff}
+#dedo{position:absolute;width:96px;height:96px;margin:-48px;border-radius:50%;background:#2c3e5088;border:6px solid #fff;box-shadow:0 4px 18px #0005}
+#onda{position:absolute;width:96px;height:96px;margin:-48px;border-radius:50%;border:8px solid var(--teja)}
+</style>
+<body>
+<div id="escenario" class="capa"><div id="movil"><div id="pantalla"></div></div>
+<div id="aro"></div><div id="onda"></div><div id="dedo"></div>
+<div id="rotulo"><div id="paso"></div><div id="texto"><div id="frase"></div><div id="nota"></div></div></div></div>
+<div id="portada" class="capa cartel"></div><div id="despedida" class="capa cartel"></div>
+<div id="telon-i" class="telon"></div><div id="telon-d" class="telon"></div>
+<div id="marco" class="capa"></div>
+<script src="textos.js"></script><script src="escena.js"></script></body></html>

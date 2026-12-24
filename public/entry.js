@@ -18,6 +18,90 @@ if (isMobile && isInstalled) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (standalone.addEventListener) standalone.addEventListener('change', () => location.reload());
 
+// Vídeo que enseña a instalar la invitación. Se generan con herramientas/videos-instalar.
+const installVideos = {
+  'iphone-27': [
+    [3.4, 'En Safari, toca el menú que está a la izquierda de la dirección.'],
+    [8, 'Toca «Compartir».'],
+    [11.6, 'Baja y toca «Añadir a pantalla de inicio». Si no sale, toca antes «Ver más».'],
+    [16.8, 'Deja activado «Abrir como app web» y toca «Añadir».'],
+    [22, 'Abre la invitación desde el icono A&B.']
+  ],
+  'iphone-26': [
+    [3.4, 'En Safari, toca los tres puntos, abajo a la derecha.'],
+    [8, 'Toca «Compartir».'],
+    [11.6, 'Baja y toca «Añadir a pantalla de inicio». Si no sale, toca antes «Ver más».'],
+    [16.8, 'Deja activado «Abrir como app web» y toca «Añadir».'],
+    [22, 'Abre la invitación desde el icono A&B.']
+  ],
+  'iphone-18': [
+    [3.4, 'En Safari, toca «Compartir», el cuadrado con la flecha.'],
+    [7.7, 'Baja y toca «Añadir a pantalla de inicio». Si no sale, toca antes «Ver más».'],
+    [12.9, 'Toca «Añadir», arriba a la derecha.'],
+    [16.7, 'Abre la invitación desde el icono A&B.']
+  ],
+  android: [
+    [3.4, 'En Chrome, toca los tres puntos, arriba a la derecha.'],
+    [7.6, 'Toca «Instalar y crear acceso directo». En algunos móviles pone «Añadir a pantalla de inicio».'],
+    [12.2, 'Toca «Instalar» y confírmalo.'],
+    [17.9, 'Abre la invitación desde el icono A&B.']
+  ]
+};
+
+function showInstallVideo() {
+  // Desde iOS 26 el número de sistema del navegador ya no cambia; el de Safari (Version/…) sí.
+  const safari = Number(/Version\/(\d+)/.exec(ua)?.[1]);
+  const version = android ? 'android' : !safari || safari >= 27 ? 'iphone-27' : safari === 26 ? 'iphone-26' : 'iphone-18';
+  const rightBrowser = android
+    ? /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|; wv\)/.test(ua)
+    : safari > 0;
+  document.querySelector('#installation').classList.add('with-video');
+  document.querySelector('#guide').textContent = rightBrowser
+    ? 'Sigue el vídeo para tener la invitación en tu pantalla de inicio.'
+    : android ? 'Abre esta página en Chrome y sigue el vídeo.' : 'Abre esta página en Safari y sigue el vídeo.';
+
+  const steps = installVideos[version];
+  const video = document.createElement('video');
+  Object.assign(video, {muted: true, loop: true, playsInline: true, controls: true, preload: 'metadata', width: 1080, height: 1920});
+  video.setAttribute('playsinline', '');
+  video.setAttribute('aria-label', 'Vídeo: cómo instalar la invitación, paso a paso');
+  const chapters = document.createElement('div');
+  chapters.className = 'install-steps';
+  const label = document.createElement('span');
+  label.textContent = 'Paso';
+  const buttons = steps.map(([start, text], index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = index + 1;
+    button.setAttribute('aria-label', text);
+    button.addEventListener('click', () => {
+      video.currentTime = start + .1;
+      video.play().catch(() => {});
+    });
+    return button;
+  });
+  chapters.append(label, ...buttons);
+  document.querySelector('#install-video').append(video, chapters);
+
+  video.addEventListener('timeupdate', () => {
+    const current = steps.filter(([start]) => video.currentTime >= start).length - 1;
+    buttons.forEach((button, index) => button.toggleAttribute('data-current', index === current));
+  });
+
+  // El vídeo cambia de idioma con el resto de la página, sin perder el punto en el que iba.
+  function loadVideo() {
+    const name = `/videos/instalar/${version}-${document.documentElement.lang === 'eu' ? 'eu' : 'es'}`;
+    if (video.src.includes(name)) return;
+    const time = video.currentTime;
+    video.poster = `${name}.jpg?v=1`;
+    video.src = `${name}.mp4?v=1`;
+    if (time) video.addEventListener('loadedmetadata', () => { video.currentTime = time; }, {once: true});
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+  }
+  loadVideo();
+  new MutationObserver(loadVideo).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+}
+
 const previewMode = new URLSearchParams(location.search).has('vista-previa');
 
 if (!isMobile || isInstalled || previewMode) {
@@ -33,9 +117,7 @@ if (!isMobile || isInstalled || previewMode) {
   appScript.src = '/app.js?v=130';
   document.body.append(appScript);
 } else {
-  document.querySelector('#guide').textContent = 'Añade la invitación a tu pantalla de inicio y ábrela desde el icono AB.';
-  document.querySelector(ios ? '#ios' : '#android').open = true;
-  document.querySelector(ios ? '#android' : '#ios').hidden = true;
+  showInstallVideo();
   if (android) {
     const button = document.querySelector('#install-app');
     const status = document.querySelector('#install-status');
@@ -54,7 +136,7 @@ if (!isMobile || isInstalled || previewMode) {
         await event.prompt();
         await event.userChoice;
       } catch {
-        status.textContent = 'Puedes instalarla desde el menú de Chrome siguiendo los pasos de arriba.';
+        status.textContent = 'Puedes instalarla desde el menú de Chrome siguiendo los pasos del vídeo.';
       }
     });
     window.addEventListener('appinstalled', () => {

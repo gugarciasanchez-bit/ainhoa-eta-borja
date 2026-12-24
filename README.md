@@ -11,6 +11,15 @@ Web de la boda: https://www.ainhoaetaborja.es
 Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 `CLOUDFLARE_API_TOKEN` (permiso de cuenta Cloudflare Pages: Edit).
 
+## Instalar la app
+
+- Quien abre la web desde el móvil ve un vídeo que enseña a instalarla (`showInstallVideo` en `public/entry.js`).
+  Se elige solo según el móvil: iPhone con iOS 27, con iOS 26 o anterior, y Android; en castellano o en euskera.
+- Los vídeos están en `public/videos/instalar/` y se generan con `herramientas/videos-instalar`
+  (`npm install && npm run generar`; hacen falta Playwright y ffmpeg). Los textos están en `textos.js`.
+- Si cambia la duración de algún paso en `escena.js`, hay que actualizar los tiempos de `installVideos`
+  en `public/entry.js`, y al regenerarlos subir el `?v=` de los vídeos en ese mismo archivo.
+
 ## Historia (oculta)
 
 - La sección Historia está oculta, no borrada: `showStory = false` en `public/app.js`. Mientras tanto `/historia` lleva a Inicio.
