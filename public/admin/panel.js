@@ -1,4 +1,4 @@
-import {proximamente} from '/avisos.js?v=1';
+import {proximamente} from '/avisos.js?v=2';
 import {preparePhoto, photoForm} from '/galeria.js?v=1';
 
 const element = id => document.getElementById(id);

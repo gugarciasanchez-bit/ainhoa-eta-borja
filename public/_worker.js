@@ -122,7 +122,7 @@ async function quiz(request, url, db) {
 }
 
 // Notificaciones push (Web Push, RFC 8291 + VAPID RFC 8292)
-var pushTopics = ["quiz", "galeria", "autobus"];
+var pushTopics = ["general", "quiz", "galeria", "autobus"];
 var pushHosts = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
 var pushBatch = 30;
 var pushReply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
