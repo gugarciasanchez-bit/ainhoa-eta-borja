@@ -1220,8 +1220,7 @@ main[data-page="como-llegar"] .venue-map {
   border: 1px solid var(--midnight);
   border-radius: .35rem;
   background: var(--ivory);
-  /* Tiñe el mapa de Google con los tonos de la web sin perder contraste. */
-  filter: sepia(.22) saturate(.65) hue-rotate(12deg) brightness(.96);
+  filter: none;
 }
 .venue-travel-info { margin: 0; }
 .venue-travel-info h3 {

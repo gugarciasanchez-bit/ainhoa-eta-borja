@@ -464,7 +464,7 @@ const venuePage = `
         <div class="venue-map-panel">
           <div class="venue-map-frame">
             <iframe class="venue-map" title="Mapa del baserri Pagaigoikoa" loading="lazy"
-              src="https://maps.google.com/maps?q=Finca%20Pagaigoikoa%20Muxika%20Bizkaia&amp;output=embed"></iframe>
+              src="https://maps.google.com/maps?q=Finca%20Pagaigoikoa%20Muxika%20Bizkaia&amp;t=h&amp;z=17&amp;output=embed"></iframe>
           </div>
           <a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Finca+Pagaigoikoa+Muxika+Bizkaia">Abrir mapa</a>
         </div>
