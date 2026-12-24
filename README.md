@@ -11,6 +11,11 @@ Web de la boda: https://www.ainhoaetaborja.es
 Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 `CLOUDFLARE_API_TOKEN` (permiso de cuenta Cloudflare Pages: Edit).
 
+## Historia (oculta)
+
+- La sección Historia está oculta, no borrada: `showStory = false` en `public/app.js`. Mientras tanto `/historia` lleva a Inicio.
+- Para recuperarla: `showStory = true`, descomentar su línea en `public/admin/panel.js` y subir las versiones.
+
 ## Extras y avisos
 
 - `public/avisos.js`: lista `proximamente` con las secciones que aún no están publicadas

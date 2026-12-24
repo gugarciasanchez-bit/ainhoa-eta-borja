@@ -544,10 +544,10 @@ html:has(.letter-dialog[open]) { overflow: hidden; }
 .day-timeline p { margin: 0; }
 @media (max-width: 520px) { .day-timeline li { --thumbnail: 3.75rem; } }
 
-header nav, body[data-page=inicio] header nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-header nav::before { left: calc(8px + var(--active, 0) * (100% - 11px) / 7); width: calc((100% - 46px) / 7); }
+header nav, body[data-page=inicio] header nav { grid-template-columns: repeat(var(--tabs, 7), minmax(0, 1fr)); }
+header nav::before { left: calc(8px + var(--active, 0) * (100% - 11px) / var(--tabs, 7)); width: calc((100% - 11px) / var(--tabs, 7) - 5px); }
 @media (max-width: 600px) {
-  header nav::before { left: calc(5px + var(--active, 0) * (100% - 9px) / 7); width: calc((100% - 16px) / 7); }
+  header nav::before { left: calc(5px + var(--active, 0) * (100% - 9px) / var(--tabs, 7)); width: calc((100% - 9px) / var(--tabs, 7) - 1px); }
 }
 .rsvp-card {
   width: min(100%, 43rem);
