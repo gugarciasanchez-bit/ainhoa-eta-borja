@@ -5,7 +5,7 @@ const calendarIndex = 10;
 const visibleTabs = [0, 1, 2, calendarIndex, 3, 4, 5, 6].filter(i => showStory || i !== 1);
 const tabPosition = routeIndex => Math.max(0, visibleTabs.indexOf(routeIndex >= 7 && routeIndex !== calendarIndex ? 5 : routeIndex));
 const pages=['Inicio','Nuestra historia','El gran día','Cómo llegar','Confirmar',showSocialExtras?'Extras':'El fotomatón','Contacto'],routes=['/','/historia','/el-gran-dia','/como-llegar','/confirmar','/extras','/contacto','/fotomaton','/cuanto-nos-conoces','/galeria','/calendario'];let stream,timer,session=0;const app=document.querySelector('#app');const navIcons=["<path d=\"m3 10 9-7 9 7v10H3z\"/><path d=\"M9 20v-7h6v7\"/>", "<path d=\"M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16\"/>", "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.5 2\"/>", "<path d=\"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"m7 12 3 3 7-7\"/>", "<path d=\"M3 7h4l2-3h6l2 3h4v14H3z\"/><circle cx=\"12\" cy=\"14\" r=\"4\"/>", "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m4 7 8 6 8-6\"/>"],navLabels=['Inicio','Historia','El día','Lugar','Confirmar',showSocialExtras?'Extras':'Cámara','Contacto'];pages[calendarIndex]=navLabels[calendarIndex]='Calendario';navIcons[calendarIndex]='<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><path d="M12 18.5s-3.5-2-3.5-4a1.8 1.8 0 0 1 3.5-.7 1.8 1.8 0 0 1 3.5.7c0 2-3.5 4-3.5 4Z"/>';document.querySelector('nav').setAttribute('aria-label','Navegación principal');document.querySelector('nav').style.setProperty('--tabs',visibleTabs.length);document.querySelector('nav').innerHTML=visibleTabs.map(i=>[pages[i],i]).map(([p,i])=>`<a href="${i===5&&!showSocialExtras ? routes[7] : routes[i]}" aria-label="${p}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[i]}</svg><span>${navLabels[i]}</span></a>`).join('');document.querySelector('#menu').onclick=()=>document.querySelector('nav').classList.toggle('open');const title=(n,t)=>`<div class="page-title"><div class="eyebrow">${n}</div><h1>${t}</h1></div>`;document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&routes.includes(a.getAttribute('href'))){e.preventDefault();navigateChapter(a.getAttribute('href'))}});onpopstate=()=>changeScene(render);
-function render(){stopVenueFilms?.();stopVenueFilms=undefined;session++;stream?.getTracks().forEach(t=>t.stop());clearInterval(timer);document.querySelector('nav').classList.remove('open');let i=routes.indexOf(location.pathname.replace(/\/$/,'')||'/');if(i<0)i=0;if(!showStory && i===1){history.replaceState(history.state,'','/');i=0;}if(!showSocialExtras && (i===5 || i===8 || i===9)){history.replaceState(history.state,'','/fotomaton');i=7;}document.querySelectorAll('nav a').forEach((a,j)=>(a.classList.toggle('active',j===tabPosition(i)),j===tabPosition(i)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')));window.scrollTo(0,0);app.dataset.page=routes[i].slice(1)||'inicio';document.body.dataset.page=app.dataset.page;
+function render(){session++;stream?.getTracks().forEach(t=>t.stop());clearInterval(timer);document.querySelector('nav').classList.remove('open');let i=routes.indexOf(location.pathname.replace(/\/$/,'')||'/');if(i<0)i=0;if(!showStory && i===1){history.replaceState(history.state,'','/');i=0;}if(!showSocialExtras && (i===5 || i===8 || i===9)){history.replaceState(history.state,'','/fotomaton');i=7;}document.querySelectorAll('nav a').forEach((a,j)=>(a.classList.toggle('active',j===tabPosition(i)),j===tabPosition(i)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')));window.scrollTo(0,0);app.dataset.page=routes[i].slice(1)||'inicio';document.body.dataset.page=app.dataset.page;
 if(i===0){app.innerHTML=`<section class="cover premiere"><video class="cover-film background-film" muted playsinline loop autoplay aria-hidden="true" poster="/bosque.jpg"></video><img class="cover-film-poster background-film-poster" src="/bosque.jpg" alt="" aria-hidden="true"><div class="cover-meta"><span>AINHOA & BORJA</span><time class="date-pill" datetime="2027-06-19">2027.06.19</time></div><div class="scene-orbits" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div></div><div class="hero-content"><div class="eyebrow">PAGAIGOIKOA · MUXIKA · BIZKAIA</div><h1><span>Ainhoa</span><em>&</em><span>Borja</span></h1><div class="cover-breathing-room" aria-hidden="true"></div></div><p class="hero-line" lang="eu">minutuak momentu bilakatu</p><div class="cover-bottom"><div><span class="micro">CUENTA ATRÁS PARA EL GRAN DÍA</span><div class="count" id="count"></div></div><button class="trailer-button" id="open-films"><span class="play-icon" aria-hidden="true">▷</span><span>Ver los vídeos</span></button></div>${weddingFilms}</section>${weddingInvitation}`;startCoverFilm();setupWeddingFilms();setupWeddingLetter();const tick=()=>{let d=Math.max(0,new Date('2027-06-19T12:00:00+02:00')-Date.now());document.querySelector('#count').innerHTML=`<b>${Math.floor(d/86400000)}<small>DÍAS</small></b><b>${String(Math.floor(d/3600000)%24).padStart(2,'0')}<small>HORAS</small></b><b>${String(Math.floor(d/60000)%60).padStart(2,'0')}<small>MINUTOS</small></b><b>${String(Math.floor(d/1000)%60).padStart(2,'0')}<small>SEGUNDOS</small></b>`;};tick();timer=setInterval(tick,1000)}
 if(i===1) app.innerHTML = weddingStory;
 if(i===0 || i===1) setupPhotoViewer([...app.querySelectorAll('.memory-photo')]);
@@ -22,7 +22,6 @@ if(i===2){
 }
 if(i===3){
   app.innerHTML = venuePage;
-  stopVenueFilms = setupVenueFilms();
   setupVenuePhotos();
   const busNotify = app.querySelector('.bus-notify');
   import('/avisos.js?v=1').then(({setupNotifyButton})=>{
@@ -423,19 +422,6 @@ const weddingStory = `
   </div>`;
 
 
-function venueScene(heading, description, film, headingTag = 'h2') {
-  return `
-    <section class="venue-scene" aria-labelledby="${film}-title">
-      <video class="background-film" src="/como-llegar/${film}.mp4" poster="/como-llegar/${film}-poster.jpg"
-        muted playsinline loop preload="none" aria-hidden="true"></video>
-      <img class="background-film-poster" src="/como-llegar/${film}-poster.jpg" alt="" aria-hidden="true">
-      <div class="venue-scene-copy">
-        <${headingTag} id="${film}-title">${heading}</${headingTag}>
-        <p>${description}</p>
-      </div>
-    </section>`;
-}
-
 const venuePhotos = [
   {file: 'fachada.jpg', width: 1600, height: 1200, alt: 'Fachada del baserri Pagaigoikoa'},
   {file: 'con-lea.webp', width: 2048, height: 1536, focus: 50, alt: 'Ainhoa y Lea frente al baserri'},
@@ -458,8 +444,17 @@ const venuePhotos = [
 ];
 
 const venuePage = `
-  ${venueScene('BASERRI PAGAIGOIKOA', 'El lugar que nos enamoró desde el primer momento', 'pagaigoikoa', 'h1')}
-  ${venueScene('EN EL CORAZÓN DE URDAIBAI', 'Este baserri se encuentra en el extremo sur de la Reserva de la Biosfera de Urdaibai, el pulmón de Euskadi.', 'acceso-bosque')}
+  <section class="venue-scene" aria-labelledby="pagaigoikoa-title">
+    <img src="/historia/fotos/pagaigoikoa.webp" width="1536" height="2048" alt="Ainhoa y Borja besándose en el balcón de Pagaigoikoa">
+    <div class="venue-scene-copy">
+      <h1 id="pagaigoikoa-title">BASERRI PAGAIGOIKOA</h1>
+      <p>El lugar que nos enamoró desde el primer momento</p>
+    </div>
+  </section>
+  <section class="venue-intro" aria-labelledby="urdaibai-title">
+    <h2 id="urdaibai-title">EN EL CORAZÓN DE URDAIBAI</h2>
+    <p>Este baserri se encuentra en el extremo sur de la Reserva de la Biosfera de Urdaibai, el pulmón de Euskadi.</p>
+  </section>
   <div class="venue-details">
     <section class="venue-photo-gallery" aria-label="Fotos de Pagaigoikoa">
       <div id="venue-photo-track" class="venue-photo-track">
@@ -500,51 +495,6 @@ const venuePage = `
       </div>
     </section>
   </div>`;
-
-let stopVenueFilms;
-
-function setupVenueFilms() {
-  const events = new AbortController();
-  const options = {signal: events.signal};
-  const filmsByScene = new Map(
-    [...app.querySelectorAll('.venue-scene')].map(scene => [scene, scene.querySelector('video')])
-  );
-  const films = [...filmsByScene.values()];
-  const visibleFilms = new Set();
-
-  function syncPlayback(video) {
-    if (visibleFilms.has(video) && !document.hidden && !reducedMotion.matches) {
-      tryBackgroundPlayback(video);
-    } else {
-      video.pause();
-    }
-  }
-
-  const observer = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting, intersectionRatio} of entries) {
-      const video = filmsByScene.get(target);
-      if (isIntersecting && intersectionRatio >= .15) visibleFilms.add(video);
-      else visibleFilms.delete(video);
-      syncPlayback(video);
-    }
-  }, {threshold: .15});
-
-  for (const [scene, video] of filmsByScene) {
-    prepareBackgroundFilm(video);
-    observer.observe(scene);
-  }
-
-  const resumeVisibleFilms = () => films.forEach(syncPlayback);
-  window.addEventListener('pageshow', resumeVisibleFilms, options);
-  document.addEventListener('visibilitychange', resumeVisibleFilms, options);
-  reducedMotion.addEventListener('change', resumeVisibleFilms, options);
-
-  return () => {
-    observer.disconnect();
-    events.abort();
-    for (const video of films) video.pause();
-  };
-}
 
 function setupVenuePhotos() {
   const track = app.querySelector('.venue-photo-track');
