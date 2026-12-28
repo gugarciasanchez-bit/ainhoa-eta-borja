@@ -37,17 +37,27 @@ const sealScene = `<svg viewBox="0 0 240 290" aria-hidden="true">
   <g class="cierre-sello"><image href="/ab-192.png" x="95" y="153" width="50" height="50" clip-path="url(#cierre-recorte)"/><circle cx="120" cy="178" r="25"/></g>
 </svg>`;
 
-function playSeal(root) {
+// Con opening = true se ve al revés: la llave abre el sobre y sale la carta.
+function playSeal(root, opening = false) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (opening && reduced) return Promise.resolve();
   return new Promise(resolve => {
     const dialog = document.createElement('dialog');
-    dialog.className = 'capsula-cierre';
-    dialog.setAttribute('aria-label', 'Tu mensaje queda cerrado con llave');
-    dialog.innerHTML = sealScene + '<p>Tu mensaje queda cerrado con llave</p>';
-    const timer = setTimeout(() => dialog.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 1800 : 5200);
+    dialog.className = 'capsula-cierre' + (opening ? ' is-abriendo' : '');
+    dialog.setAttribute('aria-label', opening ? 'Abriendo tu mensaje' : 'Tu mensaje queda guardado con llave');
+    dialog.innerHTML = sealScene + '<p>Tu mensaje queda guardado con llave</p>';
+    const timer = setTimeout(() => dialog.close(), opening ? 3400 : reduced ? 1800 : 5200);
     dialog.onclick = () => dialog.close();
     dialog.addEventListener('close', () => { clearTimeout(timer); dialog.remove(); resolve(); });
     root.append(dialog);
     dialog.showModal();
+    if (opening) {
+      for (const animation of dialog.getAnimations({subtree: true})) {
+        if (animation.effect.target === dialog) continue;
+        animation.currentTime = 4200;
+        animation.playbackRate = -1.25;
+      }
+    }
   });
 }
 
@@ -114,7 +124,12 @@ export function renderCapsule(root, {heading, back}) {
     content.innerHTML = `<h2 tabindex="-1">Tu mensaje está guardado</h2>
       <p>¡Gracias! Puedes cambiarlo hasta el 20 de mayo de 2027.</p>
       <button type="button">Cambiar mi mensaje</button>`;
-    content.querySelector('button').onclick = () => { showForm(); content.querySelector('textarea').focus(); };
+    content.querySelector('button').onclick = async () => {
+      await playSeal(root, true);
+      if (!root.isConnected) return;
+      showForm();
+      content.querySelector('textarea').focus();
+    };
   }
 
   function showClosed() {
