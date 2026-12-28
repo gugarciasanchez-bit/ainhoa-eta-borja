@@ -478,6 +478,7 @@
     ['Un mensaje por invitado. Puedes cambiarlo hasta el 20 de mayo de 2027.', 'Mezu bat gonbidatu bakoitzeko. 2027ko maiatzaren 20ra arte alda dezakezu.'],
     ['Escribe tu mensaje antes de guardarlo.', 'Idatzi zure mezua gorde aurretik.'],
     ['No hemos podido guardar tu mensaje. Inténtalo de nuevo en un rato.', 'Ezin izan dugu zure mezua gorde. Saiatu berriro geroxeago.'],
+    ['Tu mensaje queda cerrado con llave', 'Zure mezua giltzapean geratu da'],
     ['Tu mensaje está guardado', 'Zure mezua gordeta dago'],
     ['¡Gracias! Puedes cambiarlo hasta el 20 de mayo de 2027.', 'Eskerrik asko! 2027ko maiatzaren 20ra arte alda dezakezu.'],
     ['Cambiar mi mensaje', 'Aldatu nire mezua'],

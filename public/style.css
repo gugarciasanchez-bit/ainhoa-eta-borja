@@ -1442,3 +1442,38 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .capsula-plazo { margin: 1rem 0 0; font-size: .85rem; }
 .capsula-estado:empty { display: none; }
 .capsula > .capsula-estado { margin-top: 1rem; }
+
+/* Cápsula del tiempo: animación al guardar. El estado base es el final; las animaciones solo cuentan cómo se llega. */
+.capsula { scroll-margin-top: 90px; }
+.capsula-cierre { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1.5rem; border: 0; background: var(--midnight); color: var(--ivory); text-align: center; cursor: pointer; }
+.capsula-cierre[open] { display: grid; place-content: center; justify-items: center; gap: 1rem; animation: cierre-aparece .3s ease both; }
+.capsula-cierre::backdrop { background: var(--midnight); }
+.capsula-cierre svg { width: min(82vw, 24rem, 60dvh); overflow: visible; stroke-linejoin: round; stroke-linecap: round; }
+.capsula-cierre p { max-width: 20rem; margin: 0; font: 1.6rem/1.3 var(--font-display); animation: cierre-aparece .6s ease 3.9s backwards; }
+.cierre-papel { fill: #fffdf8; stroke: var(--gold); stroke-width: 2; }
+.cierre-solapa { fill: #f3e6cf; stroke: var(--gold); stroke-width: 2; transform-origin: 120px 110px; }
+.cierre-abierta { transform: scaleY(0); animation: cierre-solapa-sube .3s ease-in 1.2s backwards; }
+.cierre-cerrada { animation: cierre-solapa-baja .35s ease-out 1.5s backwards; }
+.cierre-carta { fill: #fff; stroke: var(--pearl); stroke-width: 1.5; transform: translateY(66px); animation: cierre-carta 1s cubic-bezier(.5,0,.3,1) .2s backwards; }
+.cierre-carta path { stroke: var(--sage); stroke-width: 2; }
+.cierre-cerradura { fill: var(--gold); stroke: #8a6a3a; stroke-width: 1.5; transform-origin: 120px 178px; animation: cierre-placa .35s cubic-bezier(.3,1.6,.6,1) 1.85s backwards, cierre-giro .55s cubic-bezier(.6,0,.3,1) 2.9s forwards; }
+.cierre-ojo { fill: var(--midnight); stroke: none; }
+.cierre-llave { opacity: 0; fill: none; stroke: #b98d52; stroke-width: 5; transform-origin: 120px 178px; animation: cierre-llave 1.7s linear 2.15s; }
+.cierre-sello { transform-origin: 120px 178px; animation: cierre-sello .5s cubic-bezier(.3,1.5,.6,1) 3.7s backwards; }
+.cierre-sello > circle { fill: none; stroke: var(--gold); stroke-width: 2.5; }
+.cierre-onda { fill: none; stroke: var(--gold); stroke-width: 2; opacity: 0; transform-origin: 120px 178px; animation: cierre-onda .9s ease-out 3.8s; }
+@keyframes cierre-aparece { from { opacity: 0; } }
+@keyframes cierre-solapa-sube { from { transform: scaleY(1); } }
+@keyframes cierre-solapa-baja { from { transform: scaleY(0); } }
+@keyframes cierre-carta { from { transform: translateY(-50px); opacity: 0; } 35% { transform: translateY(-40px); opacity: 1; } }
+@keyframes cierre-placa { from { transform: scale(0); } to { transform: none; } }
+@keyframes cierre-giro { from { transform: none; } to { transform: rotate(90deg); } }
+@keyframes cierre-llave {
+  0% { opacity: 0; transform: translateY(45px); animation-timing-function: cubic-bezier(.3,0,.2,1); }
+  12% { opacity: 1; }
+  34%, 44% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.6,0,.3,1); }
+  76%, 88% { opacity: 1; transform: rotate(90deg); }
+  100% { opacity: 0; transform: rotate(90deg); }
+}
+@keyframes cierre-sello { from { transform: scale(0); } }
+@keyframes cierre-onda { from { opacity: 1; } to { opacity: 0; transform: scale(2.6); } }
