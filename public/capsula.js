@@ -22,8 +22,9 @@ const envelope = `<div class="capsula-sobre" aria-hidden="true">
   <img src="/ab-192.png" alt="" width="54" height="54">
 </div>`;
 
-// Animación al guardar: la carta entra en el sobre, se cierra con llave y queda el sello AB.
-// Los estilos parten de la escena terminada, así que con «reducir movimiento» se ve directamente el sobre cerrado.
+// Animación al guardar, en 3D (herramientas/capsula-3d). Si el móvil no puede con ella o no ha llegado
+// a descargarse, se usa este dibujo plano. Sus estilos parten de la escena terminada, así que con
+// «reducir movimiento» se ve directamente el sobre cerrado.
 const sealScene = `<svg viewBox="0 0 240 290" aria-hidden="true">
   <defs><clipPath id="cierre-recorte"><circle cx="120" cy="178" r="25"/></clipPath></defs>
   <rect class="cierre-papel" x="20" y="110" width="200" height="130" rx="7"/>
@@ -37,20 +38,65 @@ const sealScene = `<svg viewBox="0 0 240 290" aria-hidden="true">
   <g class="cierre-sello"><image href="/ab-192.png" x="95" y="153" width="50" height="50" clip-path="url(#cierre-recorte)"/><circle cx="120" cy="178" r="25"/></g>
 </svg>`;
 
+const load3D = () => import('/capsula-3d.js?v=1');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 // Con opening = true se ve al revés: la llave abre el sobre y sale la carta.
-function playSeal(root, opening = false) {
+async function playSeal(root, opening = false) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (opening && reduced) return Promise.resolve();
-  return new Promise(resolve => {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'capsula-cierre' + (opening ? ' is-abriendo' : '');
-    dialog.setAttribute('aria-label', opening ? 'Abriendo tu mensaje' : 'Tu mensaje queda guardado con llave.');
-    dialog.innerHTML = sealScene + '<p><strong>Tu mensaje queda guardado con llave.</strong><span>Hasta el 18 de junio, solo tú puedes abrirlo para editarlo.</span></p>';
-    const timer = setTimeout(() => dialog.close(), opening ? 3400 : reduced ? 3500 : 7200);
-    dialog.onclick = () => dialog.close();
-    dialog.addEventListener('close', () => { clearTimeout(timer); dialog.remove(); resolve(); });
-    root.append(dialog);
-    dialog.showModal();
+  if (opening && reduced) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'capsula-cierre' + (opening ? ' is-abriendo' : '');
+  dialog.setAttribute('aria-label', opening ? 'Abriendo tu mensaje' : 'Tu mensaje queda guardado con llave.');
+  const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
+  const closeAfter = ms => setTimeout(() => dialog.close(), ms);
+  dialog.onclick = () => dialog.close();
+  root.append(dialog);
+  dialog.showModal();
+  const caption = '<p><strong>Tu mensaje queda guardado con llave.</strong><span>Hasta el 18 de junio, solo tú puedes abrirlo para editarlo.</span></p>';
+
+  let scene = null;
+  if (!reduced) {
+    const canvas = document.createElement('canvas');
+    const starting = load3D().then(async module => {
+      const seal = await module.createSeal(canvas, '/ab-512.png');
+      return {...seal, duration: module.duration};
+    });
+    scene = await Promise.race([starting, closed, wait(2500)]).catch(() => null) ?? null;
+    if (!scene?.render) { scene = null; starting.then(late => late.dispose()).catch(() => {}); }
+    if (!dialog.open) { scene?.dispose(); dialog.remove(); return; }
+    if (scene) {
+      dialog.classList.add('is-3d');
+      dialog.innerHTML = caption;
+      dialog.prepend(canvas);
+    }
+  }
+
+  let frame = 0;
+  let stop = () => {};
+  if (scene) {
+    const fit = () => dialog.style.setProperty('--sobre-fin', `${scene.resize(dialog.clientWidth, dialog.clientHeight)}px`);
+    fit();
+    addEventListener('resize', fit);
+    const speed = opening ? 1.25 : 1;
+    let last = null;
+    let elapsed = 0;
+    scene.render(opening ? scene.duration : 0);
+    const draw = now => {
+      // Un tirón del móvil no se salta trozos de la animación
+      if (last !== null) elapsed += Math.min(now - last, 60) / 1000 * speed;
+      last = now;
+      const t = Math.min(elapsed, scene.duration);
+      scene.render(opening ? scene.duration - t : t);
+      if (t < scene.duration) { frame = requestAnimationFrame(draw); return; }
+      if (opening) { dialog.close(); return; }
+      dialog.classList.add('is-fin');
+      timer = closeAfter(3600);
+    };
+    frame = requestAnimationFrame(draw);
+    stop = () => { cancelAnimationFrame(frame); removeEventListener('resize', fit); scene.dispose(); };
+  } else {
+    dialog.innerHTML = sealScene + caption;
     if (opening) {
       for (const animation of dialog.getAnimations({subtree: true})) {
         if (animation.effect.target === dialog) continue;
@@ -58,7 +104,12 @@ function playSeal(root, opening = false) {
         animation.playbackRate = -1.25;
       }
     }
-  });
+  }
+  let timer = scene ? 0 : closeAfter(opening ? 3400 : reduced ? 3500 : 7200);
+  await closed;
+  clearTimeout(timer);
+  stop();
+  dialog.remove();
 }
 
 export function renderCapsule(root, {heading, back}) {
@@ -73,6 +124,7 @@ export function renderCapsule(root, {heading, back}) {
   const content = root.querySelector('.capsula-contenido');
   const status = root.querySelector('[role=status]');
   let nombre = '', mensaje = '';
+  const preload3D = () => { load3D().catch(() => {}); };
 
   function showForm() {
     root.querySelector('.capsula').classList.remove('is-guardada');
@@ -88,6 +140,7 @@ export function renderCapsule(root, {heading, back}) {
     const count = form.querySelector('.capsula-cuenta');
     const submit = form.querySelector('button');
     form.querySelector('strong').textContent = nombre;
+    preload3D();
     field.value = (readDraft(nombre) ?? mensaje).slice(0, LIMIT);
     const paintCount = () => { count.textContent = `${field.value.length} / ${LIMIT}`; };
     paintCount();
@@ -119,6 +172,7 @@ export function renderCapsule(root, {heading, back}) {
   }
 
   function showSaved() {
+    preload3D();
     status.textContent = '';
     root.querySelector('.capsula').classList.add('is-guardada');
     content.innerHTML = `<h2 tabindex="-1">Tu mensaje está guardado</h2>
