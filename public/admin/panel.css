@@ -69,7 +69,7 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
   inset: auto auto calc(.65rem + env(safe-area-inset-bottom, 0px)) 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: .18rem;
   width: min(34rem, calc(100% - 1rem));
   padding: .35rem;
@@ -143,3 +143,12 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
 .admin-scheduled-item p { margin: 0; font-size: .9rem; }
 .admin-scheduled-item.is-enviado, .admin-scheduled-item.is-cancelado { opacity: .65; }
 .admin-notify { margin-bottom: 1rem; }
+
+/* Cápsula del tiempo */
+.admin-capsula { grid-column: 1 / -1; max-width: 36rem; background: #fffefa; border: 1px solid #cbd6cc; padding: 1.4rem; text-align: center; }
+.admin-capsula strong { font: bold 3.2rem/1 Georgia, serif; }
+.admin-capsula h3 { margin: .3rem 0 1rem; }
+.admin-capsula p { margin: .5rem 0 0; }
+.admin-carta { grid-column: 1 / -1; max-width: 42rem; padding: 1.4rem; }
+.admin-carta p { margin: 0 0 1rem; font: 1.1rem/1.65 Georgia, serif; }
+.admin-carta h3 { margin: 0; text-align: right; font: italic 1.1rem Georgia, serif; }

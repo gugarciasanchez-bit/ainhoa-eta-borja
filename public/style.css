@@ -1276,9 +1276,9 @@ video.background-film::-webkit-media-controls-start-playback-button {
 }
 .extras-launcher {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(.35rem, 3vw, 1.7rem);
-  max-width: 27rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.2rem, 5vw, 1.8rem) clamp(.35rem, 3vw, 1.7rem);
+  max-width: 21rem;
   margin: 0 auto;
   padding: clamp(1rem, 4vw, 2rem) clamp(.35rem, 3vw, 1.2rem);
   list-style: none;
@@ -1422,3 +1422,23 @@ video.background-film::-webkit-media-controls-start-playback-button {
 .notify-invitation form { margin-top: .5rem; }
 .notify-invitation form button { border-color: transparent; background: none; color: var(--midnight); }
 .notify-invitation button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Cápsula del tiempo */
+.extras-app-capsule { background: #fffdf8; color: var(--midnight); border: 1px solid var(--gold); }
+.capsula { text-align: center; }
+.capsula > p { max-width: 30rem; margin: 0 auto .8rem; }
+.capsula-sobre { position: relative; width: min(13rem, 60%); margin: .4rem auto 1.4rem; }
+.capsula-sobre svg { display: block; width: 100%; fill: #fffdf8; stroke: var(--gold); stroke-width: 2.5; stroke-linejoin: round; }
+.capsula-sobre .capsula-solapa { fill: #f3e6cf; }
+.capsula-sobre img { position: absolute; left: 50%; top: 58%; width: 26%; height: auto; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--gold); transition: scale .5s; }
+.capsula.is-guardada .capsula-sobre img { scale: 1.18; }
+.capsula-contenido { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid var(--pearl); }
+.capsula-contenido h2 { outline: none; }
+.capsula-contenido label { margin: 0 0 .5rem; text-align: left; font-weight: 600; }
+.capsula-contenido textarea { display: block; min-height: 14rem; padding: .9rem 1rem; border: 1px solid var(--sage); border-radius: .6rem; background: #fffdf8; font-size: 1rem; line-height: 1.6; resize: vertical; }
+.capsula-pie { display: flex; justify-content: space-between; gap: 1rem; margin: .5rem 0 1.2rem; text-align: left; font-size: .85rem; }
+.capsula-pie p { margin: 0; overflow-wrap: anywhere; }
+.capsula-cuenta { flex: none; font-variant-numeric: tabular-nums; }
+.capsula-plazo { margin: 1rem 0 0; font-size: .85rem; }
+.capsula-estado:empty { display: none; }
+.capsula > .capsula-estado { margin-top: 1rem; }

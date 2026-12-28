@@ -504,6 +504,54 @@ async function adminGaleria(request, url, env, path) {
   return null;
 }
 
+// Cápsula del tiempo: un mensaje por invitado (según el teléfono de su confirmación).
+// Se escribe y se cambia hasta el 20 de mayo incluido; el panel no lo enseña hasta la noche antes de la boda.
+var capsulaCierre = Date.parse("2027-05-21T00:00:00+02:00");
+var capsulaApertura = Date.parse("2027-06-18T20:00:00+02:00");
+var capsulaLimite = 1500;
+var capsulaReady = false;
+async function ensureCapsulaTable(db) {
+  if (capsulaReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS capsula_mensajes (
+    guest_key TEXT PRIMARY KEY, nombre TEXT NOT NULL, mensaje TEXT NOT NULL,
+    creado INTEGER NOT NULL, actualizado INTEGER NOT NULL)`).run();
+  capsulaReady = true;
+}
+async function capsula(request, url, db) {
+  try {
+    await ensureCapsulaTable(db);
+    const abierta = Date.now() < capsulaCierre;
+    if (request.method === "GET") {
+      const guest = await getGuestAttendance(request, db);
+      if (!guest) return reply2({ abierta, invitado: false });
+      const mensaje = await db.prepare("SELECT mensaje FROM capsula_mensajes WHERE guest_key=?").bind(attendancePhoneKey(guest.phone)).first("mensaje");
+      return reply2({ abierta, invitado: true, nombre: guest.name, mensaje: mensaje ?? "" });
+    }
+    if (request.method !== "POST") return reply2({ ok: false }, 405);
+    if (request.headers.get("Origin") !== url.origin) return reply2({ ok: false }, 403);
+    if (!abierta) return reply2({ ok: false }, 410);
+    const input = await readJSON(request, 12000);
+    const mensaje = typeof input?.mensaje === "string" ? input.mensaje.replaceAll("\r\n", "\n").trim() : "";
+    if (!mensaje || mensaje.length > capsulaLimite) return reply2({ ok: false }, 400);
+    const guest = await getGuestAttendance(request, db);
+    if (!guest) return reply2({ ok: false }, 403);
+    const now = Date.now();
+    await db.prepare(`INSERT INTO capsula_mensajes (guest_key,nombre,mensaje,creado,actualizado) VALUES (?,?,?,?,?)
+      ON CONFLICT(guest_key) DO UPDATE SET nombre=excluded.nombre,mensaje=excluded.mensaje,actualizado=excluded.actualizado`)
+      .bind(attendancePhoneKey(guest.phone), guest.name, mensaje, now, now).run();
+    return reply2({ ok: true });
+  } catch (error) {
+    return reply2({ ok: false }, error instanceof RangeError ? 413 : error instanceof SyntaxError ? 400 : 500);
+  }
+}
+async function adminCapsula(db) {
+  await ensureCapsulaTable(db);
+  const total = await db.prepare("SELECT COUNT(*) AS n FROM capsula_mensajes").first("n");
+  if (Date.now() < capsulaApertura) return reply2({ total, apertura: capsulaApertura, mensajes: null });
+  const { results } = await db.prepare("SELECT nombre,mensaje FROM capsula_mensajes ORDER BY creado").all();
+  return reply2({ total, apertura: capsulaApertura, mensajes: results });
+}
+
 // ../export/Codigo/worker/admin.js
 var headers2 = { "Cache-Control": "no-store" };
 var reply2 = (data, status = 200) => Response.json(data, { status, headers: headers2 });
@@ -594,6 +642,7 @@ async function administer(request, url, env) {
     if (path === "notificaciones" && request.method === "POST") return reply2(await pushBroadcast(request, env));
     if (path.startsWith("programados")) { const r = await programados(request, url, env, path); if (r) return r; }
     if (path.startsWith("galeria")) { const r = await adminGaleria(request, url, env, path); if (r) return r; }
+    if (path === "capsula" && request.method === "GET") return await adminCapsula(db);
     if (path === "confirmations" && ["GET", "DELETE"].includes(request.method)) {
       const deleting = request.method === "DELETE";
       const revision = deleting ? (await readJSON(request, 1024))?.revision : void 0;
@@ -688,6 +737,7 @@ var index_default = {
     if (url.pathname === "/api/notificaciones" || url.pathname.startsWith("/api/notificaciones/")) return notifications(request, url, env);
     if (url.pathname === "/api/cron/avisos" && request.method === "POST") return runProgramados(request, env);
     if (url.pathname === "/api/galeria" || url.pathname.startsWith("/api/galeria/")) return galeria(request, url, env);
+    if (url.pathname === "/api/capsula") return capsula(request, url, env.DB);
     if (url.pathname.startsWith("/videos/instalar/") && request.headers.has("Range")) return videoRange(request, env);
     if (url.pathname !== "/api/confirmacion") return env.ASSETS.fetch(request);
     if (request.method === "GET") {

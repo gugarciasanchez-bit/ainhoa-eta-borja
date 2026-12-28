@@ -19,6 +19,8 @@ const apps = [
     icon: '<path d="M7 6h18v16H14l-7 5z"/><path d="M13 11a3 3 0 0 1 6 0c0 2-3 2.5-3 4m0 3h.01"/>'},
   {href: '/galeria', label: 'Galería', className: 'extras-app-gallery',
     icon: '<rect x="5" y="7" width="22" height="18" rx="2"/><circle cx="12" cy="13" r="2"/><path d="m5 22 7-6 5 4 4-3 6 5"/>'},
+  {href: '/capsula', label: 'Cápsula del tiempo', className: 'extras-app-capsule',
+    icon: '<path d="M8 4h16M8 28h16M10 4v4c0 4 6 5 6 8s-6 4-6 8v4M22 4v4c0 4-6 5-6 8s6 4 6 8v4"/>'},
 ];
 
 // Vista previa desde el panel: /galeria?vista-previa o /cuanto-nos-conoces?vista-previa
@@ -39,6 +41,13 @@ export function renderExtras(root, view) {
     import('/galeria.js?v=1').then(({renderGallery}) => {
       if (root.isConnected) renderGallery(root, {heading, back, preview: proximamente.includes('galeria')});
     }).catch(() => { if (root.isConnected) root.textContent = 'No hemos podido abrir la galería.'; });
+    return;
+  }
+  if (view === 'capsule') {
+    root.textContent = 'Cargando…';
+    import('/capsula.js?v=1').then(({renderCapsule}) => {
+      if (root.isConnected) renderCapsule(root, {heading, back});
+    }).catch(() => { if (root.isConnected) root.textContent = 'No hemos podido abrir la cápsula. Inténtalo de nuevo en un rato.'; });
     return;
   }
   root.innerHTML = `<h1 class="extras-launcher-title">Extras</h1>
