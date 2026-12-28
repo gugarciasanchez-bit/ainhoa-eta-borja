@@ -467,7 +467,28 @@
     ['Abre la invitación desde el icono A&B.', 'Ireki gonbidapena A&B ikonotik.'],
     ['Instalar la invitación', 'Instalatu gonbidapena orain'],
     ['Puedes instalarla desde el menú de Chrome siguiendo los pasos del vídeo.', 'Bideoko urratsak jarraituta instala dezakezu Chrome menutik.'],
-    ['Ya está instalada. Abre la invitación desde el icono AB.', 'Instalatuta dago. Ireki gonbidapena AB ikonotik.']
+    ['Ya está instalada. Abre la invitación desde el icono AB.', 'Instalatuta dago. Ireki gonbidapena AB ikonotik.'],
+    ['PARA LA NOCHE ANTES', 'BEZPERAKO GAUERAKO'],
+    ['Cápsula del tiempo', 'Denbora-kapsula'],
+    ['Este es un espacio para dejarnos un mensaje: un recuerdo, un consejo, un deseo o lo que te apetezca contarnos.', 'Hau guri mezu bat uzteko tokia da: oroitzapen bat, aholku bat, desio bat edo kontatu nahi diguzun edozer.'],
+    ['Lo guardaremos cerrado y lo leeremos nosotros dos la noche antes de la boda. Nadie más lo verá.', 'Itxita gordeko dugu, eta guk biok irakurriko dugu ezkontzaren bezperako gauean. Beste inork ez du ikusiko.'],
+    ['Tu mensaje', 'Zure mezua'],
+    ['Firmado:', 'Sinatzailea:'],
+    ['Guardar en la cápsula', 'Gorde kapsulan'],
+    ['Un mensaje por invitado. Puedes cambiarlo hasta el 20 de mayo de 2027.', 'Mezu bat gonbidatu bakoitzeko. 2027ko maiatzaren 20ra arte alda dezakezu.'],
+    ['Escribe tu mensaje antes de guardarlo.', 'Idatzi zure mezua gorde aurretik.'],
+    ['No hemos podido guardar tu mensaje. Inténtalo de nuevo en un rato.', 'Ezin izan dugu zure mezua gorde. Saiatu berriro geroxeago.'],
+    ['Tu mensaje está guardado', 'Zure mezua gordeta dago'],
+    ['¡Gracias! Puedes cambiarlo hasta el 20 de mayo de 2027.', 'Eskerrik asko! 2027ko maiatzaren 20ra arte alda dezakezu.'],
+    ['Cambiar mi mensaje', 'Aldatu nire mezua'],
+    ['La cápsula ya está cerrada', 'Kapsula itxita dago'],
+    ['Tu mensaje está dentro. ¡Gracias por escribirnos!', 'Zure mezua barruan dago. Eskerrik asko idazteagatik!'],
+    ['El plazo para dejar mensajes terminó el 20 de mayo de 2027.', 'Mezuak uzteko epea 2027ko maiatzaren 20an amaitu zen.'],
+    ['Antes, confirma tu asistencia', 'Lehenik, bete baieztapena'],
+    ['Así sabremos quién nos escribe. Puedes dejarnos tu mensaje aunque no puedas venir.', 'Horrela jakingo dugu nork idazten digun. Etorri ezin baduzu ere, utz diezagukezu mezua.'],
+    ['Ir a Confirmar', 'Joan Baieztatu atalera'],
+    ['No hemos podido abrir la cápsula. Inténtalo de nuevo en un rato.', 'Ezin izan dugu kapsula ireki. Saiatu berriro geroxeago.'],
+    ['Guardando…', 'Gordetzen…']
   ]);
 
   const spanish = new Map(Array.from(translations, ([es, eu]) => [eu, es]));

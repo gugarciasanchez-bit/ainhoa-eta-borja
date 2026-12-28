@@ -40,7 +40,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   y las tres páginas lo recuerdan.
 - La primera vez que se abre la app instalada, una ventana invita a activar las notificaciones
   (`inviteToNotify` en `public/avisos.js`). Sale una sola vez por dispositivo y no aparece en el navegador.
-- `public/extras.js`: menú de Extras (Fotomatón, ¿Cuánto nos conoces?, Galería).
+- `public/extras.js`: menú de Extras (Fotomatón, ¿Cuánto nos conoces?, Galería, Cápsula del tiempo).
 - Lugar (`app.js`): bajo «El autobús» está el botón de avisos para los horarios.
 - Desde `/admin` › Avisos se ve cuántos esperan cada cosa y se envía el aviso.
 - Las claves de los avisos se crearon con la Action «Configurar notificaciones» y están en
@@ -52,6 +52,13 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   Allí también se suben las fotos del fotógrafo, que aparecen en «Del fotógrafo».
 - Vista previa mientras está sin publicar: `/galeria?vista-previa` (enlace en `/admin` › Resumen).
 - Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
+
+## Cápsula del tiempo
+- `public/capsula.js`: cada invitado deja un mensaje privado de hasta 1.500 caracteres. Hace falta haber rellenado
+  Confirmar (aunque sea para decir que no viene), porque el mensaje va ligado al teléfono de la confirmación.
+- Se puede escribir y cambiar hasta el 20 de mayo de 2027 incluido (`capsulaCierre` en `_worker.js`).
+- `/admin` › Cápsula solo enseña cuántos hay hasta el 18 de junio de 2027 a las 20:00 (`capsulaApertura`); después, los mensajes.
+- «Reiniciar datos» no borra estos mensajes.
 
 ## Avisos programados
 - En `/admin` › Avisos se elige «Ahora» o «Programar» con fecha y hora (hora de España).

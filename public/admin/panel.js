@@ -10,7 +10,7 @@ const more = element('more');
 const confirm = element('confirm');
 confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
-const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados'};
+const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados',capsula:'Cápsula del tiempo'};
 const previewPages = {galeria:['Galería','/galeria?vista-previa'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces?vista-previa']};
 let galleryState = 'pendiente';
 const madrid = ms => new Date(ms).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium',timeStyle:'short'});
@@ -322,6 +322,25 @@ function renderAdminGallery(data, append) {
   }
 }
 
+function renderAdminCapsule({total, apertura, mensajes}) {
+  if (!mensajes) {
+    const box = document.createElement('section');
+    box.className = 'admin-capsula';
+    box.append(text('strong', total), text('h3', total === 1 ? 'mensaje guardado' : 'mensajes guardados'),
+      text('p', `La cápsula está cerrada. Podréis leer los mensajes aquí a partir del ${madrid(apertura)}.`),
+      text('p', 'Cada invitado puede dejar un mensaje y cambiarlo hasta el 20 de mayo de 2027.'));
+    items.append(box);
+    return;
+  }
+  if (!mensajes.length) items.append(text('p', 'No hay mensajes en la cápsula.'));
+  for (const {nombre, mensaje} of mensajes) {
+    const card = document.createElement('article');
+    card.className = 'admin-carta';
+    card.append(text('p', mensaje), text('h3', nombre));
+    items.append(card);
+  }
+}
+
 async function renderNotifications(data) {
   const counts = data.notifications ?? {total:0, quiz:0, galeria:0, autobus:0};
   const grid = document.createElement('div');
@@ -339,7 +358,7 @@ async function renderNotifications(data) {
     ['/el-gran-dia','El día'],
     // ['/calendario','Calendario'], // Oculto por ahora: ver showCalendar en app.js
     ['/como-llegar','Lugar'],
-    ['/confirmar','Confirmar'],['/extras','Extras'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/contacto','Contacto']];
+    ['/confirmar','Confirmar'],['/extras','Extras'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">
       <option value="todos">Todos los que activaron avisos</option>
@@ -487,6 +506,7 @@ async function load(section, append = false) {
     } else if (section === 'confirmations') renderAttendance(data);
     else if (section === 'notifications') await renderNotifications(data);
     else if (section === 'gallery') renderAdminGallery(data, append);
+    else if (section === 'capsula') renderAdminCapsule(data);
     cursor = data.items?.at(-1)?.id;
     more.hidden = !data.more;
     more.onclick = ()=>load(section,true);
