@@ -59,6 +59,9 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Se puede escribir y cambiar hasta el 18 de junio de 2027 a las 00:01 (`capsulaCierre` en `_worker.js`).
 - `/admin` › Cápsula solo enseña cuántos hay hasta el 18 de junio de 2027 a las 20:00 (`capsulaApertura`); después, los mensajes.
 - «Reiniciar datos» no borra estos mensajes.
+- La animación en 3D al guardar y al editar está en `herramientas/capsula-3d/escena.js` (Three.js, licencia MIT). Se genera
+  con `npm install && npm run generar`, que crea `public/capsula-3d.js`; después hay que subir su `?v=` en `capsula.js`.
+  Si el móvil no puede con ella, sale la versión plana.
 
 ## Avisos programados
 - En `/admin` › Avisos se elige «Ahora» o «Programar» con fecha y hora (hora de España).
