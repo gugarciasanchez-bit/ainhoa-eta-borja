@@ -1020,7 +1020,7 @@ main[data-page="como-llegar"] {
   max-width: none;
   padding: 0;
 }
-/* The whole photo is always shown, uncropped, with the title over the lawn. */
+/* Phones show the whole photo, uncropped, with the title over the lawn. Wider screens fill the width below. */
 .venue-scene { background: var(--midnight); }
 .venue-frame {
   position: relative;
@@ -1028,9 +1028,6 @@ main[data-page="como-llegar"] {
   margin-inline: auto;
   color: var(--ivory);
   text-align: center;
-}
-@media (min-width: 701px) {
-  .venue-frame { width: min(100%, max(20rem, (100svh - var(--site-header-height) - 6.5rem) * .75)); }
 }
 .venue-frame img {
   display: block;
@@ -1060,6 +1057,19 @@ main[data-page="como-llegar"] {
   font-size: clamp(.85rem, 3.5cqi, 1.25rem);
   line-height: 1.4;
   text-wrap: balance;
+}
+/* Full width: cropped to the façade, with the couple above the title and the title above the nav. */
+@media (min-width: 701px) and (min-height: 501px) {
+  .venue-frame { block-size: max(21rem, calc(100svh - var(--site-header-height) - 2.5rem)); }
+  .venue-frame img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50.5%;
+  }
+  .venue-frame::after { inset-block-start: 60%; background: linear-gradient(transparent, #101618cc); }
+  .venue-scene-copy { inset-block-end: 4.75rem; }
+  .venue-scene-copy h1 { font-size: clamp(2rem, min(5cqi, 7.5svh), 5.3rem); }
+  .venue-scene-copy p { margin-top: .4rem; font-size: clamp(1rem, 1.5cqi, 1.25rem); }
 }
 .venue-details {
   padding: clamp(1.75rem, 5vw, 4rem) 0;
