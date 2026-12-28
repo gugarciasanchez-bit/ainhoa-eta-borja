@@ -81,7 +81,7 @@ export function renderCapsule(root, {heading, back}) {
         <textarea id="capsula-mensaje" rows="9" maxlength="${LIMIT}" required aria-describedby="capsula-plazo"></textarea>
         <div class="capsula-pie"><p><span>Firmado:</span> <strong translate="no"></strong></p><p class="capsula-cuenta"></p></div>
         <button type="submit">Guardar en la cápsula</button>
-        <p id="capsula-plazo" class="capsula-plazo">Un mensaje por invitado. Puedes cambiarlo hasta el 20 de mayo de 2027.</p>
+        <p id="capsula-plazo" class="capsula-plazo">Un mensaje por invitado. Puedes cambiarlo hasta las 00:01 del 18 de junio de 2027.</p>
       </form>`;
     const form = content.querySelector('form');
     const field = form.querySelector('textarea');
@@ -122,7 +122,7 @@ export function renderCapsule(root, {heading, back}) {
     status.textContent = '';
     root.querySelector('.capsula').classList.add('is-guardada');
     content.innerHTML = `<h2 tabindex="-1">Tu mensaje está guardado</h2>
-      <p>¡Gracias! Puedes cambiarlo hasta el 20 de mayo de 2027.</p>
+      <p>¡Gracias! Puedes cambiarlo hasta las 00:01 del 18 de junio de 2027.</p>
       <button type="button">Cambiar mi mensaje</button>`;
     content.querySelector('button').onclick = async () => {
       await playSeal(root, true);
@@ -136,7 +136,7 @@ export function renderCapsule(root, {heading, back}) {
     status.textContent = '';
     root.querySelector('.capsula').classList.add('is-guardada');
     content.innerHTML = `<h2>La cápsula ya está cerrada</h2>
-      <p>${mensaje ? 'Tu mensaje está dentro. ¡Gracias por escribirnos!' : 'El plazo para dejar mensajes terminó el 20 de mayo de 2027.'}</p>`;
+      <p>${mensaje ? 'Tu mensaje está dentro. ¡Gracias por escribirnos!' : 'El plazo para dejar mensajes terminó el 18 de junio de 2027 a las 00:01.'}</p>`;
   }
 
   function showUnknown() {

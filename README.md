@@ -56,7 +56,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 ## Cápsula del tiempo
 - `public/capsula.js`: cada invitado deja un mensaje privado de hasta 1.500 caracteres. Hace falta haber rellenado
   Confirmar (aunque sea para decir que no viene), porque el mensaje va ligado al teléfono de la confirmación.
-- Se puede escribir y cambiar hasta el 20 de mayo de 2027 incluido (`capsulaCierre` en `_worker.js`).
+- Se puede escribir y cambiar hasta el 18 de junio de 2027 a las 00:01 (`capsulaCierre` en `_worker.js`).
 - `/admin` › Cápsula solo enseña cuántos hay hasta el 18 de junio de 2027 a las 20:00 (`capsulaApertura`); después, los mensajes.
 - «Reiniciar datos» no borra estos mensajes.
 
