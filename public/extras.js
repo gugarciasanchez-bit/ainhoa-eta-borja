@@ -45,7 +45,7 @@ export function renderExtras(root, view) {
   }
   if (view === 'capsule') {
     root.textContent = 'Cargando…';
-    import('/capsula.js?v=4').then(({renderCapsule}) => {
+    import('/capsula.js?v=5').then(({renderCapsule}) => {
       if (root.isConnected) renderCapsule(root, {heading, back});
     }).catch(() => { if (root.isConnected) root.textContent = 'No hemos podido abrir la cápsula. Inténtalo de nuevo en un rato.'; });
     return;

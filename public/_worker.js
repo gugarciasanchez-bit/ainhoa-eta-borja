@@ -505,8 +505,8 @@ async function adminGaleria(request, url, env, path) {
 }
 
 // Cápsula del tiempo: un mensaje por invitado (según el teléfono de su confirmación).
-// Se escribe y se cambia hasta el 20 de mayo incluido; el panel no lo enseña hasta la noche antes de la boda.
-var capsulaCierre = Date.parse("2027-05-21T00:00:00+02:00");
+// Se escribe y se cambia hasta el 18 de junio a las 00:01; el panel no lo enseña hasta la noche antes de la boda.
+var capsulaCierre = Date.parse("2027-06-18T00:01:00+02:00");
 var capsulaApertura = Date.parse("2027-06-18T20:00:00+02:00");
 var capsulaLimite = 1500;
 var capsulaReady = false;

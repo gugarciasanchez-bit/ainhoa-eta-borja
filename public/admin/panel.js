@@ -328,7 +328,7 @@ function renderAdminCapsule({total, apertura, mensajes}) {
     box.className = 'admin-capsula';
     box.append(text('strong', total), text('h3', total === 1 ? 'mensaje guardado' : 'mensajes guardados'),
       text('p', `La cápsula está cerrada. Podréis leer los mensajes aquí a partir del ${madrid(apertura)}.`),
-      text('p', 'Cada invitado puede dejar un mensaje y cambiarlo hasta el 20 de mayo de 2027.'));
+      text('p', 'Cada invitado puede dejar un mensaje y cambiarlo hasta las 00:01 del 18 de junio de 2027.'));
     items.append(box);
     return;
   }
