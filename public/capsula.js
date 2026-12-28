@@ -22,6 +22,35 @@ const envelope = `<div class="capsula-sobre" aria-hidden="true">
   <img src="/ab-192.png" alt="" width="54" height="54">
 </div>`;
 
+// Animación al guardar: la carta entra en el sobre, se cierra con llave y queda el sello AB.
+// Los estilos parten de la escena terminada, así que con «reducir movimiento» se ve directamente el sobre cerrado.
+const sealScene = `<svg viewBox="0 0 240 290" aria-hidden="true">
+  <defs><clipPath id="cierre-recorte"><circle cx="120" cy="178" r="25"/></clipPath></defs>
+  <rect class="cierre-papel" x="20" y="110" width="200" height="130" rx="7"/>
+  <path class="cierre-solapa cierre-abierta" d="M22 110h196l-88-74q-10-7-20 0z"/>
+  <g class="cierre-carta"><rect x="40" y="50" width="160" height="118" rx="3"/><path d="M56 70h128M56 84h128M56 98h128M56 112h80"/></g>
+  <path class="cierre-papel" d="M20 110l100 80 100-80v123q0 7-7 7H27q-7 0-7-7z"/>
+  <path class="cierre-solapa cierre-cerrada" d="M22 110h196l-88 74q-10 7-20 0z"/>
+  <g class="cierre-cerradura"><circle cx="120" cy="178" r="25"/><circle class="cierre-ojo" cx="120" cy="174" r="5.5"/><path class="cierre-ojo" d="M117.5 176h5l3 13h-11z"/></g>
+  <g class="cierre-llave"><path d="M120 178v64M120 184h10v6h-6v5h8v6h-12"/><circle cx="120" cy="256" r="14"/><circle cx="120" cy="256" r="5"/></g>
+  <circle class="cierre-onda" cx="120" cy="178" r="25"/>
+  <g class="cierre-sello"><image href="/ab-192.png" x="95" y="153" width="50" height="50" clip-path="url(#cierre-recorte)"/><circle cx="120" cy="178" r="25"/></g>
+</svg>`;
+
+function playSeal(root) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'capsula-cierre';
+    dialog.setAttribute('aria-label', 'Tu mensaje queda cerrado con llave');
+    dialog.innerHTML = sealScene + '<p>Tu mensaje queda cerrado con llave</p>';
+    const timer = setTimeout(() => dialog.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 1800 : 5200);
+    dialog.onclick = () => dialog.close();
+    dialog.addEventListener('close', () => { clearTimeout(timer); dialog.remove(); resolve(); });
+    root.append(dialog);
+    dialog.showModal();
+  });
+}
+
 export function renderCapsule(root, {heading, back}) {
   root.innerHTML = heading('PARA LA NOCHE ANTES', 'Cápsula del tiempo') + back +
     `<section class="extras-panel capsula">
@@ -65,7 +94,13 @@ export function renderCapsule(root, {heading, back}) {
         if (!response.ok) throw new Error();
         mensaje = texto;
         clearDraft();
-        if (root.isConnected) { showSaved(); content.querySelector('h2').focus({preventScroll: true}); }
+        if (!root.isConnected) return;
+        status.textContent = '';
+        await playSeal(root);
+        if (!root.isConnected) return;
+        showSaved();
+        root.querySelector('.capsula').scrollIntoView({block: 'start'});
+        content.querySelector('h2').focus({preventScroll: true});
       } catch {
         status.textContent = 'No hemos podido guardar tu mensaje. Inténtalo de nuevo en un rato.';
         submit.disabled = field.readOnly = false;
