@@ -44,9 +44,9 @@ function playSeal(root, opening = false) {
   return new Promise(resolve => {
     const dialog = document.createElement('dialog');
     dialog.className = 'capsula-cierre' + (opening ? ' is-abriendo' : '');
-    dialog.setAttribute('aria-label', opening ? 'Abriendo tu mensaje' : 'Tu mensaje queda guardado con llave');
-    dialog.innerHTML = sealScene + '<p>Tu mensaje queda guardado con llave</p>';
-    const timer = setTimeout(() => dialog.close(), opening ? 3400 : reduced ? 1800 : 5200);
+    dialog.setAttribute('aria-label', opening ? 'Abriendo tu mensaje' : 'Tu mensaje queda guardado con llave.');
+    dialog.innerHTML = sealScene + '<p><strong>Tu mensaje queda guardado con llave.</strong><span>Hasta el 18 de junio, solo tú puedes abrirlo para editarlo.</span></p>';
+    const timer = setTimeout(() => dialog.close(), opening ? 3400 : reduced ? 3500 : 7200);
     dialog.onclick = () => dialog.close();
     dialog.addEventListener('close', () => { clearTimeout(timer); dialog.remove(); resolve(); });
     root.append(dialog);
