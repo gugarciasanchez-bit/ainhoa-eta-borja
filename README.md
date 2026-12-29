@@ -48,8 +48,8 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 
 ## Fotomatón
 - `public/fotomaton.js`: la cabina (cortina, pantalla, botón y ranura). Las fotos no salen del móvil.
-- Los formatos de tira están en la lista `formats`; de ella salen la miniatura, el encuadre y la tira final.
-- El blanco y negro se calcula píxel a píxel (`vintage`): Safari no aplica `ctx.filter` en el canvas.
+- La tira tiene siempre cuatro fotos. Los filtros están en la lista `filters`: `preview` es lo que se ve en pantalla y `tone` lo que sale en la tira.
+- El filtro se calcula píxel a píxel (`develop`): Safari no aplica `ctx.filter` en el canvas.
 
 ## Galería
 - `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).

@@ -1,39 +1,36 @@
 // Fotomatón: una cabina a pantalla completa, con cortina, luces, pantalla y ranura. Las fotos no salen del dispositivo.
-// Para añadir un formato basta con sumarlo a `formats`: la miniatura, el encuadre y la tira salen de aquí.
-const column = (count, x, y, w, h, step) => Array.from({length: count}, (_, i) => [x, y + i * step, w, h]);
-const formats = [
-  {id: 'clasica', name: 'Clásica', count: '4 fotos', width: 640, height: 2110, photos: column(4, 30, 30, 580, 450, 480), text: 2005},
-  {id: 'trio', name: 'Trío', count: '3 fotos', width: 640, height: 2060, photos: column(3, 30, 30, 580, 580, 610), text: 1945},
-  {id: 'postal', name: 'Postal', count: '4 fotos', width: 1200, height: 1570, text: 1475,
-    photos: [[30, 30, 555, 660], [615, 30, 555, 660], [30, 720, 555, 660], [615, 720, 555, 660]]},
-  {id: 'pelicula', name: 'Película', count: '4 fotos', width: 640, height: 1960, photos: column(4, 80, 40, 480, 400, 425), text: 1848, film: true},
+// La tira tiene siempre cuatro fotos. Lo que se elige es el filtro.
+const strip = {width: 640, height: 2110, text: 2005, photos: [0, 1, 2, 3].map(i => [30, 30 + i * 480, 580, 450])};
+
+// `preview` es el filtro CSS de la pantalla y la muestra; `tone` da el color final de cada píxel de la tira,
+// porque Safari no aplica ctx.filter en el canvas. Al cambiar uno hay que ajustar el otro.
+const filters = [
+  {id: 'vintage', name: 'Vintage', preview: 'grayscale(1) sepia(.12) contrast(.9)', vignette: .17, grain: 14, noise: 9,
+    tone: (r, g, b, gray) => { const v = 24 + gray * .87; return [v + 5, v, v - 5]; }},
+  {id: 'cine', name: 'Cine', preview: 'grayscale(1) contrast(1.4)', vignette: .3, grain: 7, noise: 6,
+    tone: (r, g, b, gray) => { const v = (gray - 127.5) * 1.4 + 127.5; return [v, v, v]; }},
+  {id: 'sepia', name: 'Sepia', preview: 'grayscale(1) sepia(.75) contrast(.9)', vignette: .2, grain: 12, noise: 8,
+    tone: (r, g, b, gray) => { const v = 22 + gray * .84; return [v * 1.08 + 8, v * .94 + 3, v * .72]; }},
+  {id: 'setenta', name: 'Años 70', preview: 'sepia(.35) saturate(1.25) contrast(.85) brightness(1.06)', vignette: .17, grain: 11, noise: 7,
+    tone: (r, g, b) => [r * .82 + 38, g * .8 + 29, b * .68 + 22]},
 ];
-const paper = format => format.film ? '#1B2733' : '#F9F7F1';
-const holes = format => format.film
-  ? Array.from({length: Math.floor(format.height / 70)}, (_, i) => [[24, 17 + i * 70, 30, 40], [586, 17 + i * 70, 30, 40]]).flat()
-  : [];
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const thumbnail = format => {
-  const rect = ([x, y, w, h], fill, radius = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="${fill}"/>`;
-  return `<svg viewBox="0 0 ${format.width} ${format.height}" aria-hidden="true">${rect([0, 0, format.width, format.height], paper(format))}${
-    holes(format).map(hole => rect(hole, '#F9F7F1', 8)).join('')}${format.photos.map(photo => rect(photo, '#7F919F')).join('')}</svg>`;
-};
-
-// Blanco y negro con aire vintage: negros suaves, tono cálido muy leve, viñeta y grano de película.
-// Se calcula píxel a píxel porque Safari no aplica ctx.filter en el canvas.
-function vintage(context, w, h) {
+// Aplica el tono del filtro, la viñeta y el grano de película.
+function develop(canvas, {tone, vignette, grain, noise}) {
+  const {width: w, height: h} = canvas, context = canvas.getContext('2d');
   const image = context.getImageData(0, 0, w, h), {data} = image;
   const random = () => Math.random() + Math.random() - 1;
-  const cols = (w >> 1) + 1, grain = Float32Array.from({length: cols * ((h >> 1) + 1)}, random);
+  const cols = (w >> 1) + 1, coarse = Float32Array.from({length: cols * ((h >> 1) + 1)}, random);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = (y * w + x) * 4, dx = 2 * x / w - 1, dy = 2 * y / h - 1;
-    let gray = .2126 * data[k] + .7152 * data[k + 1] + .0722 * data[k + 2];
-    gray = (24 + gray * .87) * (1 - .17 * (dx * dx + dy * dy) ** 1.5 / 2);
-    gray += grain[(y >> 1) * cols + (x >> 1)] * 14 + random() * 9;
-    data[k] = gray + 5; data[k + 1] = gray; data[k + 2] = gray - 5;
+    const r = data[k], g = data[k + 1], b = data[k + 2];
+    const color = tone(r, g, b, .2126 * r + .7152 * g + .0722 * b);
+    const shade = 1 - vignette * (dx * dx + dy * dy) ** 1.5 / 2;
+    const speck = coarse[(y >> 1) * cols + (x >> 1)] * grain + random() * noise;
+    for (let c = 0; c < 3; c++) data[k + c] = color[c] * shade + speck;
   }
   context.putImageData(image, 0, 0);
 }
@@ -52,33 +49,23 @@ function takePhoto(video, [, , w, h]) {
   return canvas;
 }
 
-async function printStrip(format, shots) {
+async function printStrip(shots, filter) {
   await document.fonts.load('46px "Neka Laurent"').catch(() => {});
   const canvas = document.createElement('canvas');
-  canvas.width = format.width; canvas.height = format.height;
+  canvas.width = strip.width; canvas.height = strip.height;
   const context = canvas.getContext('2d');
-  context.fillStyle = paper(format);
-  context.fillRect(0, 0, format.width, format.height);
   context.fillStyle = '#F9F7F1';
-  for (const [x, y, w, h] of holes(format)) {
-    context.beginPath();
-    context.moveTo(x + 8, y);
-    context.arcTo(x + w, y, x + w, y + h, 8);
-    context.arcTo(x + w, y + h, x, y + h, 8);
-    context.arcTo(x, y + h, x, y, 8);
-    context.arcTo(x, y, x + w, y, 8);
-    context.fill();
-  }
+  context.fillRect(0, 0, strip.width, strip.height);
   shots.forEach((shot, i) => {
-    vintage(shot.getContext('2d'), shot.width, shot.height);
-    context.drawImage(shot, format.photos[i][0], format.photos[i][1]);
+    develop(shot, filter);
+    context.drawImage(shot, strip.photos[i][0], strip.photos[i][1]);
   });
   context.textAlign = 'center';
-  context.fillStyle = format.film ? '#D4AF7F' : '#2C3E50';
+  context.fillStyle = '#2C3E50';
   context.font = '46px "Neka Laurent", serif';
-  context.fillText('Ainhoa & Borja', format.width / 2, format.text);
+  context.fillText('Ainhoa & Borja', strip.width / 2, strip.text);
   context.font = '500 21px Montserrat, sans-serif';
-  context.fillText('2027.06.19', format.width / 2, format.text + 42);
+  context.fillText('2027.06.19', strip.width / 2, strip.text + 42);
   return new Promise((done, fail) => canvas.toBlob(blob => blob ? done(blob) : fail(new Error('sin tira')), 'image/png'));
 }
 
@@ -92,17 +79,16 @@ export function renderFotomaton(host, onStream) {
       <div class="cabina-marco">
         <i class="cabina-objetivo" aria-hidden="true"></i>
         <div class="cabina-cristal"><div class="cabina-encuadre"><video muted playsinline></video></div><div class="cabina-cuenta" aria-live="polite"></div></div>
-        <div class="cabina-visor"><p role="status"></p><div class="cabina-pilotos" aria-hidden="true"></div></div>
+        <div class="cabina-visor"><p role="status"></p><div class="cabina-pilotos" aria-hidden="true">${'<i></i>'.repeat(strip.photos.length)}</div></div>
       </div>
       <i class="cabina-luz" aria-hidden="true"></i>
-      <div class="cabina-cortina"><i></i><i></i><p class="cabina-cartel" role="status">Elegid la tira y pasad a la cabina.</p></div>
+      <div class="cabina-cortina"><i></i><i></i><p class="cabina-cartel"><span role="status">Elegid el filtro y pasad a la cabina.</span><small>Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.</small></p></div>
     </div>
     <div class="cabina-mandos">
-      <fieldset><legend>Elegid vuestra tira</legend><div class="cabina-formatos">${formats.map((format, i) => `
-        <label><input type="radio" name="formato" value="${format.id}"${i ? '' : ' checked'}><span class="cabina-tecla">${thumbnail(format)}<b>${format.name}</b><small>${format.count}</small></span></label>`).join('')}
+      <fieldset><legend>Elegid vuestro filtro</legend><div class="cabina-filtros">${filters.map((filter, i) => `
+        <label><input type="radio" name="filtro" value="${filter.id}"${i ? '' : ' checked'}><span class="cabina-tecla"><img src="/fotomaton/muestra.jpg" width="290" height="225" alt="" style="filter:${filter.preview}"><b>${filter.name}</b></span></label>`).join('')}
       </div></fieldset>
       <button type="button" class="cabina-boton"><i aria-hidden="true"></i><span>Pasad a la cabina</span></button>
-      <p class="cabina-placa">Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.</p>
     </div>
     <div class="cabina-bandeja" hidden>
       <div class="cabina-salida"><p role="status"></p><div class="cabina-ranura" aria-hidden="true"></div></div>
@@ -113,9 +99,9 @@ export function renderFotomaton(host, onStream) {
   <div class="cabina-flash" aria-hidden="true"></div>`;
 
   const $ = selector => host.querySelector(selector);
-  const cabin = $('.cabina'), video = $('video'), status = $('.cabina-visor p'), sign = $('.cabina-cartel'), lamps = $('.cabina-pilotos'), counter = $('.cabina-cuenta');
-  const button = $('.cabina-boton'), label = button.querySelector('span'), fieldset = $('fieldset'), tray = $('.cabina-bandeja'), strip = tray.querySelector('img'), save = $('.cabina-guardar'), outlet = $('.cabina-salida p');
-  let format = formats[0], camera, stripUrl;
+  const cabin = $('.cabina'), video = $('video'), status = $('.cabina-visor p'), sign = $('.cabina-cartel span'), lamps = $('.cabina-pilotos'), counter = $('.cabina-cuenta');
+  const button = $('.cabina-boton'), label = button.querySelector('span'), fieldset = $('fieldset'), tray = $('.cabina-bandeja'), print = tray.querySelector('img'), save = $('.cabina-guardar'), outlet = $('.cabina-salida p');
+  let filter = filters[0], camera, stripUrl;
 
   function setState(state, message, action) {
     cabin.dataset.state = state;
@@ -126,11 +112,9 @@ export function renderFotomaton(host, onStream) {
     (state === 'fuera' ? sign : status).textContent = message;
     if (action) label.textContent = action;
   }
-  function setFormat() {
-    format = formats.find(({id}) => id === $('input:checked').value);
-    const [, , w, h] = format.photos[0];
-    $('.cabina-encuadre').style.setProperty('--proporcion', w / h);
-    lamps.innerHTML = '<i></i>'.repeat(format.photos.length);
+  function setFilter() {
+    filter = filters.find(({id}) => id === $('input:checked').value);
+    video.style.filter = filter.preview;
   }
   // Con la bandeja abierta, lo que queda detrás no se puede pulsar ni leer.
   function openTray(open) {
@@ -139,7 +123,7 @@ export function renderFotomaton(host, onStream) {
   }
   function clearStrip() {
     openTray(false);
-    strip.removeAttribute('src');
+    print.removeAttribute('src');
     save.replaceChildren();
     if (stripUrl) URL.revokeObjectURL(stripUrl);
     stripUrl = null;
@@ -172,7 +156,7 @@ export function renderFotomaton(host, onStream) {
     [...lamps.children].forEach(lamp => lamp.classList.remove('hecha'));
     try {
       const shots = [];
-      for (const photo of format.photos) {
+      for (const photo of strip.photos) {
         for (let n = 3; n; n--) {
           counter.textContent = n;
           await wait(1000);
@@ -183,12 +167,12 @@ export function renderFotomaton(host, onStream) {
         shots.push(takePhoto(video, photo));
         if (!calm()) $('.cabina-flash').animate([{opacity: 0}, {opacity: .9, offset: .12}, {opacity: 0}], {duration: 460, easing: 'ease-out'});
         lamps.children[shots.length - 1].classList.add('hecha');
-        status.textContent = `Fotografía ${shots.length} de ${format.photos.length}`;
+        status.textContent = `Fotografía ${shots.length} de ${strip.photos.length}`;
       }
       await wait(600);
       if (!host.isConnected) return;
       setState('revelando', 'Revelando tu tira…');
-      const blob = await printStrip(format, shots);
+      const blob = await printStrip(shots, filter);
       if (!host.isConnected) return;
       await deliver(blob);
     } catch {
@@ -198,20 +182,20 @@ export function renderFotomaton(host, onStream) {
 
   async function deliver(blob) {
     stripUrl = URL.createObjectURL(blob);
-    strip.src = stripUrl;
-    strip.alt = 'Tira de fotografías en blanco y negro';
-    await strip.decode();
+    print.src = stripUrl;
+    print.alt = 'Vuestra tira de cuatro fotografías';
+    await print.decode();
     openTray(true);
     outlet.textContent = 'Revelando tu tira…';
     if (!calm()) {
       // Baja a tirones, como el papel que empuja la máquina.
-      await strip.animate([
+      await print.animate([
         {transform: 'translateY(-101%)'}, {transform: 'translateY(-72%)', offset: .25}, {transform: 'translateY(-70%)', offset: .34},
         {transform: 'translateY(-38%)', offset: .58}, {transform: 'translateY(-36%)', offset: .67}, {transform: 'none'},
       ], {duration: 3200, easing: 'ease-in-out'}).finished;
       if (!host.isConnected) return;
     }
-    const file = new File([blob], `ainhoa-borja-fotomaton-${format.id}.png`, {type: 'image/png'});
+    const file = new File([blob], `ainhoa-borja-fotomaton-${filter.id}.png`, {type: 'image/png'});
     if (navigator.canShare?.({files: [file]})) {
       const share = document.createElement('button');
       share.type = 'button';
@@ -238,8 +222,8 @@ export function renderFotomaton(host, onStream) {
     setState('dentro', 'Mirad al objetivo y pulsad el botón.');
   }
 
-  fieldset.addEventListener('change', setFormat);
+  fieldset.addEventListener('change', setFilter);
   button.addEventListener('click', () => camera?.active ? shoot() : enter());
   $('.cabina-cortina').addEventListener('click', () => { if (cabin.dataset.state === 'fuera') enter(); });
-  setFormat();
+  setFilter();
 }
