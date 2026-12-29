@@ -1,7 +1,7 @@
 // Filtros (/reels): fotos verticales 9:16 (1080×1920) con los textos de la boda y un filtro. No salen del dispositivo.
 // Instagram tapa la parte de arriba y la de abajo de un reel: los textos van siempre entre y=250 y y=1580.
 const W = 1080, H = 1920;
-const midnight = '#2C3E50', gold = '#D4AF7F', ivory = '#F9F7F1';
+const gold = '#D4AF7F', ivory = '#F9F7F1';
 const display = '"Neka Laurent", serif', hand = 'Zeyada, cursive', body = 'Montserrat, sans-serif';
 
 // Filtros de carrete. Los aplica `createFilm` (WebGL), igual en la cámara en directo que en la foto guardada:
@@ -11,11 +11,11 @@ const display = '"Neka Laurent", serif', hand = 'Zeyada, cursive', body = 'Monts
 //   soft: suavidad de la lente; vignette: esquinas oscuras; grain: grano.
 const filters = [
   {id: 'natural', name: 'Natural', plain: true},
-  {id: 'dorado', name: 'Dorado', exposure: 1.1, sat: 1.12, curve: .55, fade: [.085, .05, .03], shadow: [.05, .012, -.03], high: [1.05, .925, .74], halo: .5, leak: [.62, .24, .05], soft: .45, vignette: .34, grain: .1},
-  {id: 'salvia', name: 'Salvia', exposure: 1.08, sat: .82, curve: .5, fade: [.045, .085, .075], shadow: [-.03, .04, .025], high: [1, .99, .84], halo: .3, leak: [.1, .16, .06], soft: .45, vignette: .3, grain: .105},
-  {id: 'marfil', name: 'Marfil', exposure: 1.24, sat: .74, curve: .22, fade: [.15, .115, .115], shadow: [.035, .005, .02], high: [1, .945, .87], halo: .45, leak: [.36, .17, .12], soft: .6, vignette: .14, grain: .085},
-  {id: 'medianoche', name: 'Medianoche', exposure: 1.04, sat: .9, curve: .75, fade: [.02, .06, .095], shadow: [-.045, .02, .075], high: [1, .97, .9], halo: 1, leak: [.05, .08, .2], soft: .4, vignette: .46, grain: .125},
-  {id: 'vintage', name: 'Vintage', exposure: 1.06, sat: 0, curve: .7, fade: [.085, .08, .07], shadow: [0, 0, 0], high: [1, .975, .925], halo: .15, leak: [0, 0, 0], soft: .45, vignette: .42, grain: .17},
+  {id: 'dorado', name: 'Dorado', exposure: 1.1, sat: 1.12, curve: .55, fade: [.085, .05, .03], shadow: [.05, .012, -.03], high: [1.05, .925, .74], halo: .5, leak: [.62, .24, .05], soft: .45, vignette: .34, grain: .058},
+  {id: 'salvia', name: 'Salvia', exposure: 1.08, sat: .82, curve: .5, fade: [.045, .085, .075], shadow: [-.03, .04, .025], high: [1, .99, .84], halo: .3, leak: [.1, .16, .06], soft: .45, vignette: .3, grain: .061},
+  {id: 'marfil', name: 'Marfil', exposure: 1.24, sat: .74, curve: .22, fade: [.15, .115, .115], shadow: [.035, .005, .02], high: [1, .945, .87], halo: .45, leak: [.36, .17, .12], soft: .6, vignette: .14, grain: .049},
+  {id: 'medianoche', name: 'Medianoche', exposure: 1.04, sat: .9, curve: .75, fade: [.02, .06, .095], shadow: [-.045, .02, .075], high: [1, .97, .9], halo: 1, leak: [.05, .08, .2], soft: .4, vignette: .46, grain: .072},
+  {id: 'vintage', name: 'Vintage', exposure: 1.06, sat: 0, curve: .7, fade: [.085, .08, .07], shadow: [0, 0, 0], high: [1, .975, .925], halo: .15, leak: [0, 0, 0], soft: .45, vignette: .42, grain: .099},
 ];
 
 const eu = () => document.documentElement.lang === 'eu';
@@ -56,10 +56,6 @@ function star(c, x, y, r, color = gold) {
     c.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d);
   }
   c.fill();
-}
-function line(c, x1, y1, x2, y2, color = gold, width = 3) {
-  c.strokeStyle = color; c.lineWidth = width;
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
 }
 let logo;
 function drawLogo(c, x, y, size, color) {
@@ -121,28 +117,6 @@ const designs = [
     write(c, tr('Que no pare', 'Jarrai dezala'), W / 2, 1382, {size: 130, max: 820});
     write(c, tr('la fiesta', 'festak'), W / 2, 1510, {size: 130, max: 820});
     write(c, `AINHOA & BORJA  ·  ${date}`, W / 2, 1572, {size: 26, font: body, weight: 600, spacing: 5, color: '#ecd6b3'});
-  }},
-  {id: 'baile', name: 'Último baile', draw(c) {
-    c.save();
-    c.translate(W / 2, 1385); c.rotate(-.035);
-    const w = 960, h = 330, r = 34;
-    c.beginPath();
-    c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2); c.lineTo(w / 2, -r); c.arc(w / 2, 0, r, -Math.PI / 2, Math.PI / 2, true);
-    c.lineTo(w / 2, h / 2); c.lineTo(-w / 2, h / 2); c.lineTo(-w / 2, r); c.arc(-w / 2, 0, r, Math.PI / 2, -Math.PI / 2, true); c.closePath();
-    c.shadowColor = 'rgba(16,24,32,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 12;
-    c.fillStyle = '#ecd2a4'; c.fill();
-    c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0;
-    c.strokeStyle = midnight; c.lineWidth = 3;
-    c.strokeRect(-w / 2 + 54, -h / 2 + 20, w - 108, h - 40);
-    c.setLineDash([4, 12]); c.lineCap = 'round'; line(c, 262, -h / 2 + 34, 262, h / 2 - 34, midnight, 4); c.setLineDash([]);
-    write(c, tr('QUE SIGAN LOS CRÉDITOS', 'JARRAI DEZATELA KREDITUEK'), -82, -62, {size: 29, font: body, weight: 600, spacing: 4, color: midnight, max: 600});
-    write(c, tr('hasta el', 'azken'), -82, 18, {size: 76, color: midnight, max: 600});
-    write(c, tr('último baile', 'dantzara arte'), -82, 106, {size: 98, color: midnight, max: 600});
-    c.save(); c.translate(344, 0); c.rotate(-Math.PI / 2);
-    write(c, names, 0, -8, {size: 38, color: midnight, max: 270});
-    write(c, date, 0, 38, {size: 25, font: body, weight: 600, spacing: 3, color: midnight});
-    c.restore();
-    c.restore();
   }},
   {id: 'logotipo', name: 'Logotipo', draw(c) {
     shade(c, 1100, .6);

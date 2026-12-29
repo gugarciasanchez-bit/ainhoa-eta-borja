@@ -498,7 +498,6 @@
     ['Filtros', 'Iragazkiak'],
     ['Elige el texto', 'Aukeratu testua'],
     ['Portada', 'Azala'],
-    ['Último baile', 'Azken dantzaldia'],
     ['Logotipo', 'Logotipoa'],
     ['Natural', 'Naturala'],
     ['Dorado', 'Urrezkoa'],
