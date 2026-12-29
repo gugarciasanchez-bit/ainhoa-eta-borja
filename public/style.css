@@ -1607,15 +1607,11 @@ body[data-page=reels]{overflow:hidden}
 .reel-oculto{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .reel svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .reel-pantalla{position:absolute;left:50%;top:env(safe-area-inset-top,0px);width:min(100vw,calc((100dvh - env(safe-area-inset-top,0px))*.5625));aspect-ratio:9/16;transform:translateX(-50%);overflow:hidden;touch-action:none;background:#18242f}
-.reel-pantalla>*,.reel-lente>*{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
-.reel-lente{isolation:isolate}
-.reel-otra{visibility:hidden}
-.reel-otra.visible{visibility:visible}
-.reel-lente video{object-fit:cover}
+.reel-pantalla>*{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.reel-pantalla video{object-fit:cover}
 .reel-espejo{transform:scaleX(-1)}
-.reel-luces{mix-blend-mode:multiply}
-.reel-sombras{mix-blend-mode:screen}
-.reel-vineta{background:radial-gradient(farthest-corner,transparent 50%,#000)}
+.reel:not([data-state=camara],[data-state=foto]) :is(video,.reel-foto){visibility:hidden}
+.reel[data-state=foto] video{visibility:hidden}
 .reel .reel-final{pointer-events:auto;-webkit-touch-callout:default}
 .reel-arriba,.reel-abajo{position:absolute;left:50%;width:min(100%,max(430px,56.25dvh));transform:translateX(-50%);pointer-events:none;transition:opacity .2s,visibility .2s}
 .reel-arriba>*,.reel-abajo>*{pointer-events:auto}
@@ -1646,11 +1642,11 @@ body[data-page=reels]{overflow:hidden}
 .reel-textos input:focus-visible+span{outline:3px solid var(--gold);outline-offset:1px}
 .reel-acciones{display:flex;align-items:center;justify-content:center;gap:10px;height:72px;padding:4px 12px 0}
 .reel .reel-acciones button{margin:0;padding:15px 14px;white-space:nowrap;border:0;border-radius:24px;background:var(--gold);box-shadow:none;font:600 14px/1.2 var(--font-body);letter-spacing:0;color:var(--midnight)}
-.reel .reel-acciones .reel-claro{background:var(--ivory)}
 .reel .reel-acciones .reel-icono{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;width:82px;padding:7px 2px;border:0;border-radius:16px;background:var(--sombra);font:600 11px/1.2 var(--font-body);color:var(--ivory)}
 .reel .reel-acciones .reel-disparo{flex:none;width:68px;height:68px;margin:0 12px;padding:5px;border:3px solid var(--ivory);border-radius:50%;background:var(--sombra)}
 .reel .reel-acciones [hidden]+.reel-icono{width:auto;flex-direction:row;gap:8px;padding:12px 20px;border-radius:24px;background:var(--gold);color:var(--midnight);font-size:14px}
 .reel-disparo i{display:block;width:100%;height:100%;border-radius:50%;background:var(--gold);transition:transform .12s}
 .reel-disparo:active i{transform:scale(.86)}
+.reel .reel-acciones .reel-hueco{visibility:hidden}
 .reel-flash{position:absolute;inset:0;z-index:5;pointer-events:none;background:#fffdf6;opacity:0}
 @media(hover:hover) and (pointer:fine){.reel-textos>div{flex-wrap:wrap;justify-content:center}.reel .reel-textos label{margin:0}}
