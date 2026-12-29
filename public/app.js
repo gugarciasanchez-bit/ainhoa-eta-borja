@@ -246,7 +246,7 @@ if(i===7){
 if(i===12){
   const reels=document.createElement('div');
   app.replaceChildren(reels);
-  import('/reels.js?v=2').then(({renderReels})=>{
+  import('/reels.js?v=3').then(({renderReels})=>{
     if(reels.isConnected) renderReels(reels,newStream=>{stream=newStream;});
   }).catch(()=>{
     if(reels.isConnected) reels.textContent='No hemos podido abrir las fotos para reels.';

@@ -1,19 +1,21 @@
 // Fotos para reels: fotos verticales 9:16 (1080×1920) con los textos de la boda y un filtro. No salen del dispositivo.
 // Instagram tapa la parte de arriba y la de abajo de un reel: los textos van siempre entre y=250 y y=1580.
 const W = 1080, H = 1920;
-const midnight = '#2C3E50', gold = '#D4AF7F', ivory = '#F9F7F1', sage = '#88A096';
+const midnight = '#2C3E50', gold = '#D4AF7F', ivory = '#F9F7F1';
 const display = '"Neka Laurent", serif', hand = 'Zeyada, cursive', body = 'Montserrat, sans-serif';
 
-// Cada filtro: saturación, contraste, color de las luces (multiplica) y color de las sombras (aclara).
-// Es la misma cuenta que hacen las capas CSS de la pantalla, así que la foto sale como se ve.
-// No se usa ctx.filter porque Safari no lo aplica en el canvas.
+// Filtros de carrete. Los aplica `createFilm` (WebGL), igual en la cámara en directo que en la foto guardada:
+//   exposure y sat: luz y saturación; curve: contraste en S; fade: negros lavados del papel (color);
+//   shadow: color que se suma a las sombras; high: color por el que se multiplican las luces;
+//   halo: resplandor rojizo alrededor de las luces; leak: luz que se cuela por un lado (color);
+//   soft: suavidad de la lente; vignette: esquinas oscuras; grain: grano.
 const filters = [
-  {id: 'natural', name: 'Natural', sat: 1, contrast: 1, high: [255, 255, 255], low: [0, 0, 0], vignette: 0, grain: 0},
-  {id: 'dorado', name: 'Dorado', sat: 1.08, contrast: 1.02, high: [255, 236, 196], low: [40, 20, 6], vignette: .2, grain: 7},
-  {id: 'salvia', name: 'Salvia', sat: .62, contrast: .98, high: [240, 250, 230], low: [22, 40, 36], vignette: .14, grain: 7},
-  {id: 'marfil', name: 'Marfil', sat: .72, contrast: .9, high: [255, 244, 226], low: [52, 40, 40], vignette: .06, grain: 6},
-  {id: 'medianoche', name: 'Medianoche', sat: .7, contrast: 1.12, high: [226, 238, 255], low: [14, 30, 52], vignette: .32, grain: 9},
-  {id: 'vintage', name: 'Vintage', sat: 0, contrast: 1.02, high: [252, 246, 236], low: [26, 23, 20], vignette: .3, grain: 20},
+  {id: 'natural', name: 'Natural', plain: true},
+  {id: 'dorado', name: 'Dorado', exposure: 1.1, sat: 1.12, curve: .55, fade: [.085, .05, .03], shadow: [.05, .012, -.03], high: [1.05, .925, .74], halo: .5, leak: [.62, .24, .05], soft: .45, vignette: .34, grain: .1},
+  {id: 'salvia', name: 'Salvia', exposure: 1.08, sat: .82, curve: .5, fade: [.045, .085, .075], shadow: [-.03, .04, .025], high: [1, .99, .84], halo: .3, leak: [.1, .16, .06], soft: .45, vignette: .3, grain: .105},
+  {id: 'marfil', name: 'Marfil', exposure: 1.24, sat: .74, curve: .22, fade: [.15, .115, .115], shadow: [.035, .005, .02], high: [1, .945, .87], halo: .45, leak: [.36, .17, .12], soft: .6, vignette: .14, grain: .085},
+  {id: 'medianoche', name: 'Medianoche', exposure: 1.04, sat: .9, curve: .75, fade: [.02, .06, .095], shadow: [-.045, .02, .075], high: [1, .97, .9], halo: 1, leak: [.05, .08, .2], soft: .4, vignette: .46, grain: .125},
+  {id: 'vintage', name: 'Vintage', exposure: 1.06, sat: 0, curve: .7, fade: [.085, .08, .07], shadow: [0, 0, 0], high: [1, .975, .925], halo: .15, leak: [0, 0, 0], soft: .45, vignette: .42, grain: .17},
 ];
 
 const eu = () => document.documentElement.lang === 'eu';
@@ -59,14 +61,6 @@ function line(c, x1, y1, x2, y2, color = gold, width = 3) {
   c.strokeStyle = color; c.lineWidth = width;
   c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
 }
-function arch(c, x, y, w, bottom) {
-  c.beginPath();
-  c.moveTo(x, bottom);
-  c.lineTo(x, y + w / 2);
-  c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
-  c.lineTo(x + w, bottom);
-  c.closePath();
-}
 let logo;
 function drawLogo(c, x, y, size, color) {
   if (!logo) return;
@@ -92,26 +86,6 @@ const designs = [
     c.lineTo(425, 1549); c.arc(425, 1511, 38, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.stroke();
     write(c, date, W / 2, 1523, {size: 34, font: body, weight: 600, spacing: 4});
   }},
-  {id: 'cartel', name: 'Cartel', draw(c) {
-    // Un marco simétrico con ventana en arco; la foto se ve por el hueco.
-    const mat = document.createElement('canvas');
-    mat.width = W; mat.height = H;
-    const m = mat.getContext('2d');
-    m.fillStyle = sage; m.fillRect(0, 0, W, H);
-    m.fillStyle = ivory; m.fillRect(34, 34, W - 68, H - 68);
-    m.strokeStyle = midnight; m.lineWidth = 3; m.strokeRect(52, 52, W - 104, H - 104);
-    m.fillStyle = gold; arch(m, 84, 104, 912, 1226); m.fill();
-    m.globalCompositeOperation = 'destination-out';
-    arch(m, 100, 120, 880, 1210); m.fill();
-    m.globalCompositeOperation = 'source-over';
-    for (const x of [128, W - 128]) { star(m, x, 128, 40); star(m, x, 218, 18, sage); star(m, x + (x < 540 ? 88 : -88), 112, 18, sage); }
-    write(m, names, W / 2, 1378, {size: 128, color: midnight, max: 850});
-    line(m, 200, 1432, 480, 1432); line(m, 600, 1432, 880, 1432); star(m, W / 2, 1432, 24);
-    write(m, tr('19 DE JUNIO DE 2027', '2027KO EKAINAREN 19A'), W / 2, 1502, {size: 34, font: body, weight: 600, spacing: 7, color: midnight});
-    write(m, tr('Baserri Pagaigoikoa', 'Pagaigoikoa baserria'), W / 2, 1566, {size: 44, color: '#5f786d'});
-    drawLogo(m, W / 2, 1632, 180, sage);
-    c.drawImage(mat, 0, 0);
-  }},
   {id: 'momentu', name: 'Momentu', draw(c) {
     shade(c, 1040, .7);
     c.save();
@@ -122,24 +96,7 @@ const designs = [
     c.restore();
     write(c, `AINHOA & BORJA  ·  ${date}`, W / 2, 1562, {size: 28, font: body, weight: 600, spacing: 5, color: '#ecd6b3'});
   }},
-  {id: 'pelicula', name: 'Película', draw(c) {
-    shade(c, 1040, .8);
-    c.save(); c.translate(0, H); c.scale(1, -1); shade(c, H - 520, .7); c.restore();
-    c.fillStyle = '#141b22';
-    c.fillRect(0, 0, 92, H); c.fillRect(W - 92, 0, 92, H);
-    c.fillStyle = '#efe7d3';
-    for (let y = 22; y < H; y += 96) for (const x of [24, W - 68]) {
-      c.beginPath(); c.moveTo(x + 10, y);
-      c.arcTo(x + 44, y, x + 44, y + 54, 10); c.arcTo(x + 44, y + 54, x, y + 54, 10);
-      c.arcTo(x, y + 54, x, y, 10); c.arcTo(x, y, x + 44, y, 10); c.fill();
-    }
-    c.shadowColor = '#0009'; c.shadowBlur = 14;
-    write(c, `${names.toUpperCase()}  ·  ${date}`, W / 2, 300, {size: 32, font: body, weight: 600, spacing: 5, max: 800});
-    write(c, tr('Aquí empieza', 'Hemen hasten'), W / 2, 1420, {size: 112, color: '#f6dfa6', max: 800});
-    write(c, tr('la película', 'da filma'), W / 2, 1540, {size: 112, color: '#f6dfa6', max: 800});
-    c.shadowBlur = 0; c.shadowColor = 'transparent';
-  }},
-  {id: 'brindis', name: 'Brindis', draw(c) {
+  {id: 'fiesta', name: 'Fiesta', draw(c) {
     shade(c, 960, .8);
     const n = 70, a = 44;
     for (const [inset, width] of [[a, 5], [a + 16, 2]]) {
@@ -161,8 +118,8 @@ const designs = [
       c.restore();
     }
     star(c, W / 2, 1040, 22); star(c, W / 2 - 52, 1062, 11); star(c, W / 2 + 52, 1062, 11);
-    write(c, tr('Un brindis', 'Topa bat'), W / 2, 1382, {size: 130, max: 820});
-    write(c, tr('entre escenas', 'eszenen artean'), W / 2, 1500, {size: 104, max: 820});
+    write(c, tr('Que no pare', 'Jarrai dezala'), W / 2, 1382, {size: 130, max: 820});
+    write(c, tr('la fiesta', 'festak'), W / 2, 1510, {size: 130, max: 820});
     write(c, `AINHOA & BORJA  ·  ${date}`, W / 2, 1572, {size: 26, font: body, weight: 600, spacing: 5, color: '#ecd6b3'});
   }},
   {id: 'baile', name: 'Último baile', draw(c) {
@@ -195,77 +152,164 @@ const designs = [
 ];
 
 /* ---------- Foto ---------- */
-const sourceSize = source => [source.naturalWidth || source.videoWidth || source.width, source.naturalHeight || source.videoHeight || source.height];
+const sourceSize = source => [source.videoWidth || source.width, source.videoHeight || source.height];
 
-// `view`: centro (0 a 1) y ampliación. Con zoom 1 la foto cubre justo el 9:16.
+// `view`: centro (0 a 1) y ampliación. Con zoom 1 la foto cubre justo el 9:16. `crop` va en partes de la imagen.
 function frame(source, view) {
   const [sw, sh] = sourceSize(source), scale = Math.max(W / sw, H / sh) * view.zoom;
   const w = W / scale / sw, h = H / scale / sh;
   view.x = Math.min(1 - w / 2, Math.max(w / 2, view.x));
   view.y = Math.min(1 - h / 2, Math.max(h / 2, view.y));
-  return {scale, sw, sh, crop: [(view.x - w / 2) * sw, (view.y - h / 2) * sh, w * sw, h * sh]};
+  return {scale, sw, sh, crop: [view.x - w / 2, view.y - h / 2, w, h]};
 }
 function paint(canvas, source, view) {
-  const {crop} = frame(source, view);
-  canvas.getContext('2d').drawImage(source, ...crop, 0, 0, canvas.width, canvas.height);
-}
-function develop(canvas, {sat, contrast, high, low, vignette, grain}) {
-  const {width: w, height: h} = canvas, context = canvas.getContext('2d');
-  const image = context.getImageData(0, 0, w, h), {data} = image;
-  const tables = high.map((top, c) => Float32Array.from({length: 256}, (_, v) => {
-    const x = Math.min(1, Math.max(0, (v / 255 - .5) * contrast + .5)) * top / 255, floor = low[c] / 255;
-    return 255 * (floor + x - floor * x);
-  }));
-  const cols = (w >> 1) + 1, rough = Float32Array.from({length: grain ? cols * ((h >> 1) + 1) : 0}, () => (Math.random() + Math.random() - 1) * grain);
-  const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v + .5 | 0;
-  for (let y = 0, k = 0; y < h; y++) {
-    const dy = 2 * y / h - 1;
-    for (let x = 0; x < w; x++, k += 4) {
-      const dx = 2 * x / w - 1, r = data[k], g = data[k + 1], b = data[k + 2];
-      const gray = (.2126 * r + .7152 * g + .0722 * b) * (1 - sat);
-      const fall = Math.max(0, (dx * dx + dy * dy) / 2 - .25) / .75, light = 1 - vignette * fall;
-      const speck = grain ? rough[(y >> 1) * cols + (x >> 1)] + (Math.random() - .5) * grain * .6 : 0;
-      data[k] = tables[0][clamp(gray + r * sat)] * light + speck;
-      data[k + 1] = tables[1][clamp(gray + g * sat)] * light + speck;
-      data[k + 2] = tables[2][clamp(gray + b * sat)] * light + speck;
-    }
-  }
-  context.putImageData(image, 0, 0);
+  const {crop: [x, y, w, h], sw, sh} = frame(source, view);
+  canvas.getContext('2d').drawImage(source, x * sw, y * sh, w * sw, h * sh, 0, 0, canvas.width, canvas.height);
 }
 const newCanvas = (w = W, h = H) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+
+/* ---------- Revelado ---------- */
+const vertex = `attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`;
+const uniforms = ['main', 'more', 'fade', 'shadow', 'high', 'leak'];
+const fragment = `
+precision highp float;
+varying vec2 uv;
+uniform sampler2D img;
+uniform vec4 crop;
+uniform float mirrored, seed, cut, side;
+${['a', 'b'].map(f => uniforms.map(name => `uniform vec4 ${f}_${name};`).join(' ')).join('\n')}
+const vec3 grey = vec3(.2126, .7152, .0722);
+vec3 look(vec2 at) {
+  at = clamp(at, 0., 1.);
+  if (mirrored > .5) at.x = 1. - at.x;
+  return texture2D(img, crop.xy + at * crop.zw).rgb;
+}
+float hash(vec2 q) {
+  vec3 v = fract(vec3(q.xyx) * .1031);
+  v += dot(v, v.yzx + 33.33);
+  return fract((v.x + v.y) * v.z);
+}
+float noise(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y);
+}
+vec3 film(vec4 m, vec4 more, vec3 fade, vec3 shadow, vec3 high, vec3 leak) {
+  vec2 px = vec2(1. / 1080., 1. / 1920.);
+  vec3 c = look(uv), near = vec3(0.);
+  float glow = 0.;
+  for (int i = 0; i < 8; i++) {
+    float angle = float(i) * .7854 + .3;
+    vec2 dir = vec2(cos(angle), sin(angle)) * px;
+    near += look(uv + dir * 3.);
+    vec3 mid = look(uv + dir * 16.), far = look(uv + dir * 38.);
+    glow += smoothstep(.72, 1., dot(mid, grey)) * .65 + smoothstep(.72, 1., dot(far, grey)) * .35;
+  }
+  c = mix(c, near / 8., more.x) * m.x;
+  c = clamp(mix(vec3(dot(c, grey)), c, m.y), 0., 1.);
+  c = mix(c, c * c * (3. - 2. * c), m.z);
+  float l = dot(c, grey);
+  c += shadow * (1. - l) * (1. - l);
+  c *= mix(vec3(1.), high, smoothstep(.1, .9, l));
+  // El halo se nota donde la luz roza algo más oscuro.
+  float halo = glow / 8. * more.w * (1. - smoothstep(.55, .95, l));
+  c = 1. - (1. - clamp(c, 0., 1.)) * (1. - clamp(halo * mix(vec3(.5), vec3(.62, .2, .07), step(.01, m.y)), 0., 1.));
+  float edge = uv.x + .1 * sin(uv.y * 4.2 + 1.1) + .05 * sin(uv.y * 9.1) - .12;
+  float burn = pow(clamp((edge - .42) / .58, 0., 1.), 2.4) * (.55 + .45 * sin(uv.y * 2.6 + .5));
+  c = 1. - (1. - c) * (1. - leak * clamp(burn, 0., 1.));
+  vec2 d = uv * 2. - 1.;
+  c *= 1. - more.y * smoothstep(.35, 2., dot(d, d));
+  c = fade + c * (vec3(.975) - fade);
+  vec2 q = uv * vec2(1080., 1920.);
+  float speck = noise(q / 2.1 + seed) * .65 + noise(q / 4.3 + seed * 1.7) * .35 - .5;
+  l = dot(c, grey);
+  return c + speck * 2. * more.z * (1. - .55 * abs(2. * l - .9));
+}
+void main() {
+  bool second = side > 0. ? uv.x > 1. - cut : uv.x < cut;
+  vec4 m = second ? b_main : a_main;
+  if (m.w > .5) { gl_FragColor = vec4(look(uv), 1.); return; }
+  vec3 c = second ? film(m, b_more, b_fade.rgb, b_shadow.rgb, b_high.rgb, b_leak.rgb)
+                  : film(m, a_more, a_fade.rgb, a_shadow.rgb, a_high.rgb, a_leak.rgb);
+  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+}`;
+
+function createFilm(canvas) {
+  const gl = canvas.getContext('webgl', {alpha: false, antialias: false, depth: false});
+  if (!gl) return null;
+  let at;
+  function setup() {
+    const program = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.bindAttribLocation(program, 0, 'p');
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+    const places = {};
+    at = name => places[name] ??= gl.getUniformLocation(program, name);
+    return true;
+  }
+  if (!setup()) return null;
+  function load(letter, f) {
+    const values = f.plain ? {main: [1, 1, 0, 1]} : {
+      main: [f.exposure, f.sat, f.curve, 0], more: [f.soft, f.vignette, f.grain, f.halo],
+      fade: [...f.fade, 0], shadow: [...f.shadow, 0], high: [...f.high, 0], leak: [...f.leak, 0]};
+    for (const [name, value] of Object.entries(values)) gl.uniform4fv(at(`${letter}_${name}`), value);
+  }
+  canvas.addEventListener('webglcontextlost', event => event.preventDefault());
+  return {
+    onRestore(redraw) { canvas.addEventListener('webglcontextrestored', () => { setup(); redraw(); }); },
+    upload(source) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source); },
+    // `next` entra por la derecha (step 1) o por la izquierda (step -1) hasta ocupar la parte `part`.
+    draw({crop, mirrored, seed, filter, next, step = 1, part = 0}) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform4fv(at('crop'), crop);
+      gl.uniform1f(at('mirrored'), mirrored ? 1 : 0);
+      gl.uniform1f(at('seed'), seed);
+      gl.uniform1f(at('cut'), next ? part : -1);
+      gl.uniform1f(at('side'), step);
+      load('a', filter);
+      load('b', next || filter);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+  };
+}
+
 function loadImage(src) {
   const image = new Image();
   image.src = src;
   return image.decode().then(() => image);
-}
-
-// Las fotos del móvil pueden ser enormes: se reducen una vez para moverlas con soltura.
-function shrink(image) {
-  const [w, h] = sourceSize(image), scale = Math.min(1, 3000 / Math.max(w, h));
-  const canvas = newCanvas(Math.round(w * scale), Math.round(h * scale));
-  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas;
 }
 // Las letras del diseño se cargan aquí: la hoja de estilos puede no haber llegado todavía.
 const loadFont = (name, url) => new FontFace(name, `url(${url})`).load().then(face => document.fonts.add(face));
 
 const icon = {
   back: '<path d="M15 5l-7 7 7 7"/>',
-  photos: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 3 3-2.5 4.5 4"/>',
   turn: '<path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/>',
   again: '<path d="M5 12a7 7 0 1 0 2.2-5.1L5 9M5 4v5h5"/>',
   save: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
 };
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icon[name]}</svg>`;
-const lens = extra => `<div class="reel-lente ${extra}">${extra ? '' : '<video muted playsinline hidden></video>'}
-        <canvas width="${W}" height="${H}"></canvas><i class="reel-luces"></i><i class="reel-sombras"></i><i class="reel-vineta"></i></div>`;
 
 export function renderReels(host, onStream) {
   host.innerHTML = `
-  <section class="reel" data-state="inicio">
+  <section class="reel" data-state="abriendo">
     <h1 class="reel-oculto">Fotos para reels</h1>
     <div class="reel-pantalla">
-      ${lens('')}${lens('reel-otra')}
+      <video muted playsinline></video>
+      <canvas class="reel-foto" width="${W}" height="${H}"></canvas>
       <canvas class="reel-diseno" width="${W}" height="${H}"></canvas>
       <img class="reel-final" draggable="false" alt="Tu foto con el diseño de la boda" hidden>
     </div>
@@ -281,55 +325,72 @@ export function renderReels(host, onStream) {
     <div class="reel-abajo">
       <fieldset class="reel-textos"><legend class="reel-oculto">Elige el texto</legend><div>${designs.map(({id, name}, i) => `
         <label><input type="radio" name="reel-texto" value="${id}"${i ? '' : ' checked'}><span>${name}</span></label>`).join('')}</div></fieldset>
-      <div class="reel-acciones" data-for="inicio">
-        <button type="button" data-do="camera">Abrir la cámara</button><button type="button" data-do="pick" class="reel-claro">Elegir una foto</button>
+      <div class="reel-acciones" data-for="cerrada" hidden>
+        <button type="button" data-do="camera">Abrir la cámara</button>
       </div>
-      <div class="reel-acciones" data-for="camara">
-        <button type="button" data-do="pick" class="reel-icono">${svg('photos')}<span>Mis fotos</span></button>
+      <div class="reel-acciones" data-for="abriendo"></div>
+      <div class="reel-acciones" data-for="camara" hidden>
+        <span class="reel-icono reel-hueco" aria-hidden="true"></span>
         <button type="button" data-do="shoot" class="reel-disparo" aria-label="Hacer la foto"><i></i></button>
         <button type="button" data-do="turn" class="reel-icono">${svg('turn')}<span>Girar</span></button>
       </div>
-      <div class="reel-acciones" data-for="foto">
+      <div class="reel-acciones" data-for="foto" hidden>
         <button type="button" data-do="again" class="reel-icono">${svg('again')}<span>Repetir</span></button>
         <button type="button" data-do="share" disabled>Guardar o compartir</button>
         <a class="reel-icono" data-do="save">${svg('save')}<span>Descargar</span></a>
       </div>
-      <input type="file" accept="image/*" hidden>
     </div>
     <div class="reel-flash" aria-hidden="true"></div>
   </section>`;
 
   const $ = selector => host.querySelector(selector);
-  const root = $('.reel'), screen = $('.reel-pantalla'), video = $('video'), overlay = $('.reel-diseno'), final = $('.reel-final');
-  const [lensNow, lensNext] = host.querySelectorAll('.reel-lente'), photo = lensNow.querySelector('canvas'), copy = lensNext.querySelector('canvas');
-  const notice = $('.reel-aviso'), input = $('input[type=file]'), share = $('[data-do=share]'), save = $('[data-do=save]');
-  const privacy = 'Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.';
+  const root = $('.reel'), screen = $('.reel-pantalla'), video = $('video'), photo = $('.reel-foto'), overlay = $('.reel-diseno'), final = $('.reel-final');
+  const notice = $('.reel-aviso'), share = $('[data-do=share]'), save = $('[data-do=save]');
+  const film = createFilm(photo);
   const centred = () => ({x: .5, y: .5, zoom: 1});
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let design = designs[0], filter = filters[0], source, view = centred();
-  let camera, facing = 'environment', file, finalUrl, job = 0, pending, hint;
+  const live = () => root.dataset.state === 'camara', hasPhoto = () => root.dataset.state === 'foto';
+  let design = designs[0], filter = filters[0], source, view = centred(), seed = 0;
+  let camera, mirrored = false, facing = 'environment', file, finalUrl, job = 0, pending, hint;
 
   function setState(state, message = '') {
     root.dataset.state = state;
     root.classList.remove('reel-limpia');
     for (const row of host.querySelectorAll('.reel-acciones')) row.hidden = row.dataset.for !== state;
-    video.hidden = state !== 'camara';
-    photo.hidden = state === 'camara';
     notice.textContent = message;
     // Las indicaciones se van solas para dejar ver la foto.
     clearTimeout(hint);
-    if (state !== 'inicio') hint = setTimeout(() => { notice.textContent = ''; }, 4500);
+    if (live() || hasPhoto()) hint = setTimeout(() => { notice.textContent = ''; }, 4500);
   }
 
-  /* Pantalla: capas CSS al momento y, cuando hay foto, la imagen final encima en cuanto está hecha. */
-  function dress(lens, {id, sat, contrast, high, low, vignette}) {
-    for (const image of lens.querySelectorAll('video, canvas')) image.style.filter = id === 'natural' ? 'none' : `saturate(${sat}) contrast(${contrast})`;
-    lens.querySelector('.reel-luces').style.background = `rgb(${high})`;
-    lens.querySelector('.reel-sombras').style.background = `rgb(${low})`;
-    lens.querySelector('.reel-vineta').style.opacity = vignette;
+  /* Pantalla: la cámara o la foto, reveladas con el filtro. Al deslizar se ven dos filtros a la vez. */
+  function drawFilm() {
+    if (!film) return;
+    const image = live() ? video : source;
+    if (!image || !sourceSize(image)[0]) return;
+    film.draw({crop: frame(image, live() ? centred() : view).crop, mirrored: live() && mirrored, seed, filter, next: swipe?.filter, step: swipe?.step, part: swipe?.part});
   }
+  let lastFrame = 0;
+  function follow(now) {
+    if (!host.isConnected || !live()) return;
+    requestAnimationFrame(follow);
+    // Unas 30 imágenes por segundo bastan y gastan menos batería.
+    if (now - lastFrame < 28 || video.readyState < 2) return;
+    lastFrame = now;
+    seed = Math.random() * 90;
+    film.upload(video);
+    drawFilm();
+  }
+  function startLive() {
+    // En directo se trabaja a menos tamaño; la foto se revela entera.
+    if (!film) return;
+    photo.width = 720; photo.height = 1280;
+    if (video.readyState > 1) { film.upload(video); drawFilm(); }
+    requestAnimationFrame(follow);
+  }
+  film?.onRestore(() => { if (source && hasPhoto()) film.upload(source); drawFilm(); });
+
   function showFilter() {
-    dress(lensNow, filter);
     $('.reel-filtro b').textContent = filter.name;
     host.querySelectorAll('.reel-filtro span i').forEach((dot, i) => dot.classList.toggle('activo', filters[i] === filter));
   }
@@ -340,7 +401,6 @@ export function renderReels(host, onStream) {
     design.draw(context);
     context.restore();
   }
-  function showPhoto() { if (source) paint(photo, source, view); }
   function refresh() {
     job++;
     clearTimeout(pending);
@@ -348,13 +408,13 @@ export function renderReels(host, onStream) {
     share.disabled = true;
     file = null;
     save.removeAttribute('href');
-    if (root.dataset.state === 'foto') pending = setTimeout(finish, 180);
+    if (hasPhoto()) pending = setTimeout(finish, 180);
   }
   async function finish() {
-    const current = job, canvas = newCanvas();
-    paint(canvas, source, view);
-    if (filter.id !== 'natural') develop(canvas, filter);
-    canvas.getContext('2d').drawImage(overlay, 0, 0);
+    if (swipe) return;
+    const current = job, canvas = newCanvas(), context = canvas.getContext('2d');
+    if (film) { drawFilm(); context.drawImage(photo, 0, 0); } else paint(canvas, source, view);
+    context.drawImage(overlay, 0, 0);
     const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .93));
     canvas.width = canvas.height = 0;
     if (current !== job || !host.isConnected) return;
@@ -370,58 +430,38 @@ export function renderReels(host, onStream) {
     await final.decode().catch(() => {});
     if (current === job && !swipe) final.hidden = false;
   }
-  function usePhoto(image) {
-    source = image;
-    view = centred();
-    setState('foto', 'Desliza para cambiar el filtro. Con dos dedos, mueve o amplía la foto.');
-    showPhoto();
-    refresh();
-  }
 
-  /* Deslizar: el filtro nuevo entra por el lado, sobre una copia de lo que se ve, siguiendo al dedo. */
+  /* Deslizar: el filtro nuevo entra por el lado, siguiendo al dedo. */
   let swipe = null;
-  function copyScreen() {
-    const context = copy.getContext('2d');
-    if (root.dataset.state !== 'camara') { context.drawImage(photo, 0, 0); return; }
-    if (!video.videoWidth) return;
-    context.save();
-    if (video.classList.contains('reel-espejo')) { context.translate(W, 0); context.scale(-1, 1); }
-    paint(copy, video, centred());
-    context.restore();
-  }
   function startSwipe() {
-    const mine = swipe = {step: 0, part: 0};
+    swipe = {step: 0, part: 0};
     final.hidden = true;
-    copyScreen();
-    // Con la cámara abierta, la copia sigue en movimiento.
-    if (root.dataset.state === 'camara') requestAnimationFrame(function follow() {
-      if (swipe !== mine || !host.isConnected) return;
-      copyScreen();
-      requestAnimationFrame(follow);
-    });
   }
-  const cut = (step, part) => step > 0 ? `inset(0 0 0 ${100 - part * 100}%)` : `inset(0 ${100 - part * 100}% 0 0)`;
   function reveal(step, part) {
     if (swipe.step !== step) {
       swipe.step = step;
       swipe.filter = filters[(filters.indexOf(filter) + step + filters.length) % filters.length];
-      dress(lensNext, swipe.filter);
     }
     swipe.part = part;
-    lensNext.style.clipPath = cut(step, part);
-    lensNext.classList.add('visible');
+    drawFilm();
   }
   async function endSwipe(change) {
-    const {step, part, filter: chosen} = swipe, to = change ? 1 : 0;
-    swipe.settling = true;
-    if (step && !calm()) await lensNext.animate([{clipPath: cut(step, part)}, {clipPath: cut(step, to)}], {duration: 120 + 200 * Math.abs(to - part), easing: 'ease-out', fill: 'forwards'}).finished.then(animation => { lensNext.style.clipPath = cut(step, to); animation.cancel(); }, () => {});
+    const mine = swipe, from = mine.part, to = change ? 1 : 0, time = 120 + 200 * Math.abs(to - from), start = performance.now();
+    mine.settling = true;
+    if (mine.step && !calm()) await new Promise(done => requestAnimationFrame(function move() {
+      const t = Math.min(1, (performance.now() - start) / time);
+      reveal(mine.step, from + (to - from) * (1 - (1 - t) ** 2));
+      if (t < 1 && host.isConnected) requestAnimationFrame(move); else done();
+    }));
     swipe = null;
-    if (change && step) { filter = chosen; showFilter(); refresh(); }
-    else if (file) final.hidden = false;
-    lensNext.classList.remove('visible');
+    const changed = change && mine.filter;
+    if (changed) { filter = mine.filter; showFilter(); }
+    drawFilm();
+    if (changed || !file) refresh();
+    else final.hidden = false;
   }
   function changeFilter(step) {
-    if (swipe) return;
+    if (swipe || !film) return;
     startSwipe();
     reveal(step, 0);
     endSwipe(true);
@@ -432,10 +472,17 @@ export function renderReels(host, onStream) {
     camera?.getTracks().forEach(track => track.stop());
     camera = null;
   }
+  function showCamera() {
+    setState('camara', 'Desliza para cambiar el filtro.');
+    refresh();
+    startLive();
+  }
+  let opening = false;
   async function openCamera() {
-    const buttons = host.querySelectorAll('.reel-acciones button:not([data-do=share])');
-    buttons.forEach(button => { button.disabled = true; });
+    if (opening) return;
+    opening = true;
     stopCamera();
+    if (!live()) setState('abriendo', 'Abriendo la cámara…');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
       if (!host.isConnected) return stream.getTracks().forEach(track => track.stop());
@@ -443,46 +490,40 @@ export function renderReels(host, onStream) {
       onStream(stream);
       video.srcObject = stream;
       // Los ordenadores no dicen hacia dónde mira la cámara: se trata como la de los selfis.
-      video.classList.toggle('reel-espejo', stream.getVideoTracks()[0].getSettings().facingMode !== 'environment');
+      mirrored = stream.getVideoTracks()[0].getSettings().facingMode !== 'environment';
+      video.classList.toggle('reel-espejo', mirrored);
       await video.play();
-      setState('camara', 'Desliza para cambiar el filtro.');
-      refresh();
+      if (live()) refresh(); else showCamera();
     } catch {
       if (!host.isConnected) return;
       stopCamera();
-      showSample();
-      setState('inicio', 'No se pudo abrir la cámara. Revisa los permisos o elige una foto de tu móvil.');
-    } finally {
-      buttons.forEach(button => { button.disabled = false; });
-    }
+      setState('cerrada', 'No se pudo abrir la cámara. Revisa los permisos y vuelve a intentarlo.');
+    } finally { opening = false; }
   }
   function shoot() {
     if (!camera?.active || !video.videoWidth) return openCamera();
     const shot = newCanvas(), context = shot.getContext('2d');
-    if (video.classList.contains('reel-espejo')) { context.translate(W, 0); context.scale(-1, 1); }
+    if (mirrored) { context.translate(W, 0); context.scale(-1, 1); }
     paint(shot, video, centred());
+    source = shot;
+    view = centred();
     if (!calm()) $('.reel-flash').animate([{opacity: 0}, {opacity: .9, offset: .15}, {opacity: 0}], {duration: 420, easing: 'ease-out'});
-    usePhoto(shot);
+    setState('foto', 'Desliza para cambiar el filtro. Con dos dedos, mueve o amplía la foto.');
+    if (film) { photo.width = W; photo.height = H; film.upload(shot); }
+    drawFilm();
+    refresh();
   }
-  async function pickPhoto() {
-    const [chosen] = input.files;
-    input.value = '';
-    if (!chosen) return;
-    const url = URL.createObjectURL(chosen);
-    try {
-      const image = shrink(await loadImage(url));
-      if (host.isConnected) { stopCamera(); usePhoto(image); }
-    } catch {
-      if (host.isConnected) notice.textContent = 'No hemos podido abrir esa foto. Prueba con otra.';
-    } finally { URL.revokeObjectURL(url); }
-  }
+  // Al volver de otra aplicación, el móvil puede haber cerrado la cámara.
+  document.addEventListener('visibilitychange', function wake() {
+    if (!host.isConnected) return document.removeEventListener('visibilitychange', wake);
+    if (document.visibilityState === 'visible' && live() && !camera?.active) openCamera();
+  });
 
   const actions = {
     camera: openCamera,
     shoot,
-    pick: () => input.click(),
     turn: () => { facing = facing === 'user' ? 'environment' : 'user'; openCamera(); },
-    again: () => { if (camera?.active) { setState('camara', 'Desliza para cambiar el filtro.'); refresh(); } else openCamera(); },
+    again: () => { if (camera?.active) showCamera(); else openCamera(); },
     previous: () => changeFilter(-1),
     next: () => changeFilter(1),
     share: () => { if (file) navigator.share({files: [file]}).catch(() => {}); },
@@ -490,7 +531,6 @@ export function renderReels(host, onStream) {
   host.addEventListener('click', event => {
     actions[event.target.closest('button[data-do]')?.dataset.do]?.();
   });
-  input.addEventListener('change', pickPhoto);
   host.addEventListener('change', ({target}) => {
     if (target.name !== 'reel-texto') return;
     design = designs.find(({id}) => id === target.value);
@@ -500,25 +540,24 @@ export function renderReels(host, onStream) {
   });
 
   /* Gestos. Un dedo desliza entre filtros y dos mueven y amplían la foto; un toque esconde los botones.
-     Con ratón se arrastra la foto si sobra por los lados, y si no, se desliza; la rueda amplía. */
+     Con ratón, la rueda amplía y, si está ampliada, arrastrar mueve la foto. */
   const fingers = new Map();
   let gesture = null;
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const hasPhoto = () => root.dataset.state === 'foto';
   function adjust(dx, dy, zoom = 1) {
     view.zoom = Math.min(4, Math.max(1, view.zoom * zoom));
     const {scale, sw, sh} = frame(source, view), unit = W / screen.clientWidth;
     view.x -= dx * unit / scale / sw;
     view.y -= dy * unit / scale / sh;
-    showPhoto();
+    drawFilm();
     refresh();
   }
   screen.addEventListener('pointerdown', event => {
-    if (event.button || swipe?.settling) return;
+    if (event.button || swipe?.settling || !(live() || hasPhoto())) return;
     fingers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     screen.setPointerCapture(event.pointerId);
     if (fingers.size === 1) {
-      const loose = hasPhoto() && event.pointerType === 'mouse' && frame(source, view).crop[2] < sourceSize(source)[0] - 1;
+      const loose = hasPhoto() && event.pointerType === 'mouse' && view.zoom > 1.001;
       gesture = {kind: 'toque', drag: loose ? 'mover' : 'deslizar', x: event.clientX, y: event.clientY, time: event.timeStamp};
     } else if (gesture) {
       if (swipe) endSwipe(false);
@@ -532,7 +571,7 @@ export function renderReels(host, onStream) {
     fingers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
     if (gesture.kind === 'toque' && Math.hypot(dx, dy) > 8) {
-      gesture.kind = gesture.drag === 'mover' ? 'mover' : Math.abs(dx) > Math.abs(dy) ? 'deslizar' : 'nada';
+      gesture.kind = gesture.drag === 'mover' ? 'mover' : film && Math.abs(dx) > Math.abs(dy) ? 'deslizar' : 'nada';
       if (gesture.kind === 'deslizar') startSwipe();
     }
     if (gesture.kind === 'deslizar' && swipe && !swipe.settling) reveal(dx < 0 ? 1 : -1, Math.min(1, Math.abs(dx) / screen.clientWidth));
@@ -555,18 +594,13 @@ export function renderReels(host, onStream) {
     adjust(0, 0, Math.exp(-event.deltaY / 500));
   }, {passive: false});
 
-  let sample;
-  function showSample() {
-    if (!sample) return;
-    source = sample;
-    view = centred();
-    showPhoto();
-  }
-  setState('inicio', privacy);
+  if (!film) $('.reel-filtro').hidden = true;
+  // Al salir de la página se suelta la memoria de la tarjeta gráfica.
+  new MutationObserver((_, observer) => { if (!host.isConnected) { observer.disconnect(); film?.end(); } }).observe(document.querySelector('#app'), {childList: true});
   showFilter();
-  // La foto de muestra es la del caserío; las letras y el logotipo tienen que estar antes de dibujar.
+  openCamera();
+  // Las letras y el logotipo tienen que estar antes de dibujar.
   Promise.allSettled([
-    loadImage('/como-llegar/mirandonos.webp').then(image => { sample = image; }),
     loadImage('/logo-ab.png').then(image => { logo = image; }),
     loadFont('Neka Laurent', '/fonts/neka-laurent.ttf'),
     loadFont('Zeyada', '/fonts/zeyada-latin.woff2'),
@@ -574,8 +608,7 @@ export function renderReels(host, onStream) {
   ]).then(() => {
     if (!host.isConnected) return;
     showDesign();
-    if (root.dataset.state === 'inicio' || !source) showSample();
-    else refresh();
+    refresh();
     // Montserrat viene de Google y puede tardar más: al llegar se vuelve a dibujar.
     document.fonts.addEventListener('loadingdone', function redraw() {
       if (!host.isConnected) return document.fonts.removeEventListener('loadingdone', redraw);
