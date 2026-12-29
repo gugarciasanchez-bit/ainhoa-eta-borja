@@ -358,7 +358,7 @@ async function renderNotifications(data) {
     ['/el-gran-dia','El día'],
     // ['/calendario','Calendario'], // Oculto por ahora: ver showCalendar en app.js
     ['/como-llegar','Lugar'],
-    ['/confirmar','Confirmar'],['/extras','Extras'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
+    ['/confirmar','Confirmar'],['/extras','Extras'],['/reels','Fotos para reels'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">
       <option value="todos">Todos los que activaron avisos</option>

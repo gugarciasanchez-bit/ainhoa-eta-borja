@@ -15,6 +15,8 @@ const back = '<a class="extras-back" href="/extras">Volver a Extras</a>';
 const apps = [
   {href: '/fotomaton', label: 'Fotomatón', className: 'extras-app-camera',
     icon: '<path d="M5 10h5l2-4h8l2 4h5v15H5z"/><circle cx="16" cy="17" r="5"/><path d="M23 13h1"/>'},
+  {href: '/reels', label: 'Fotos para reels', className: 'extras-app-reels',
+    icon: '<rect x="8" y="3" width="16" height="26" rx="3"/><path d="M16 9.5c.5 3.2 1.8 4.5 5 5-3.2.5-4.5 1.8-5 5-.5-3.2-1.8-4.5-5-5 3.2-.5 4.5-1.8 5-5Z"/><path d="M12.5 24.5h7"/>'},
   {href: '/cuanto-nos-conoces', label: '¿Cuánto nos conoces?', className: 'extras-app-quiz',
     icon: '<path d="M7 6h18v16H14l-7 5z"/><path d="M13 11a3 3 0 0 1 6 0c0 2-3 2.5-3 4m0 3h.01"/>'},
   {href: '/galeria', label: 'Galería', className: 'extras-app-gallery',
