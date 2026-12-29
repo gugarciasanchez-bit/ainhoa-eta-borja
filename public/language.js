@@ -415,26 +415,34 @@
     ['Campos comprobados. No se ha enviado ni guardado ninguna respuesta: falta configurar la conexión segura.', 'Eremuak egiaztatu dira. Ez da erantzunik bidali edo gorde, konexio segurua konfiguratzeko dagoelako.'],
     ['CUATRO INSTANTES, UN RECUERDO', 'LAU UNE, OROITZAPEN BAT'],
     ['CABINA FOTOGRÁFICA', 'ARGAZKI-KABINA'],
-    ['Abrir cámara', 'Ireki kamera'],
-    ['Empezar sesión', 'Hasi saioa'],
-    ['Cuatro fotos · Blanco y negro · Una tira', 'Lau argazki · Zuri-beltzean · Tira bat'],
-    ['Pasad. Cerrad la cortina.', 'Sartu. Itxi gortina.'],
-    ['Mirad al objetivo. Tenéis tres segundos entre cada fotografía para cambiar de pose.', 'Begiratu objektiboari. Hiru segundo dituzue argazki batetik bestera jarrera aldatzeko.'],
     ['Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.', 'Irudiak gailu honetan prozesatzen dira eta ez dira zerbitzarietara igotzen.'],
-    ['Expendedor de fotografías', 'Argazki-banaketa'],
     ['PHOTO AUTOMATIQUE', 'ARGAZKI AUTOMATIKOAK'],
     ['TU RECUERDO SALDRÁ POR AQUÍ', 'ZURE OROITZAPENA HEMENDIK ATERAKO DA'],
-    ['Cámara preparada.', 'Kamera prest dago.'],
     ['No se pudo abrir la cámara. Revisa los permisos y utiliza un navegador con conexión HTTPS.', 'Ezin izan da kamera ireki. Egiaztatu baimenak eta erabili HTTPS konexioa duen nabigatzailea.'],
-    ['QUATRE POSES · CUATRO INSTANTES', 'LAU JARRERA · LAU UNE'],
-    ['Tira de cuatro fotografías en blanco y negro', 'Zuri-beltzeko lau argazkiko tira'],
     ['Revelando tu tira…', 'Zure argazki-tira errebelatzen…'],
+    ['Elegid vuestra tira', 'Aukeratu zuen argazki-tira'],
+    ['Clásica', 'Klasikoa'],
+    ['Trío', 'Hirukoa'],
+    ['Postal', 'Postala'],
+    ['Película', 'Filma'],
+    ['4 fotos', '4 argazki'],
+    ['3 fotos', '3 argazki'],
+    ['Ocupado', 'Okupatuta'],
+    ['Pasad a la cabina', 'Sartu kabinara'],
+    ['Hacer las fotos', 'Atera argazkiak'],
+    ['Repetir las fotos', 'Atera argazkiak berriro'],
+    ['Elegid la tira y pasad a la cabina.', 'Aukeratu argazki-tira eta sartu kabinara.'],
+    ['Abriendo la cortina…', 'Gortina irekitzen…'],
+    ['Mirad al objetivo y pulsad el botón.', 'Begiratu objektiboari eta sakatu botoia.'],
+    ['Preparaos…', 'Prestatu…'],
+    ['Vuestra tira está lista.', 'Zuen argazki-tira prest dago.'],
+    ['Guardar o compartir', 'Gorde edo partekatu'],
+    ['Descargar la tira', 'Deskargatu argazki-tira'],
+    ['Tira de fotografías en blanco y negro', 'Zuri-beltzeko argazki-tira'],
+    ['FOTOS', 'ARGAZKIAK'],
+    ['No hemos podido abrir el fotomatón.', 'Ezin izan dugu fotomatoia ireki.'],
     ['REVELANDO VUESTROS CUATRO INSTANTES', 'ZUEN LAU UNEAK ERREBELATZEN'],
-    ['VUESTRA TIRA ESTÁ LISTA', 'ZUEN ARGAZKI-TIRA PREST DAGO'],
-    ['Descargar tira PNG', 'Deskargatu PNG tira'],
-    ['Tu tira está lista para descargar.', 'Zure argazki-tira deskargatzeko prest dago.'],
     ['La sesión se ha interrumpido. Vuelve a abrir la cámara.', 'Saioa eten da. Ireki kamera berriro.'],
-    ['SESIÓN INTERRUMPIDA · VUELVE A INTENTARLO', 'SAIOA ETEN DA · SAIATU BERRIRO'],
     ['EL ARCHIVO DE LOS INVITADOS', 'GONBIDATUEN ARTXIBOA'],
     ['Una colección de escenas por venir.', 'Oraindik iristeko dauden uneen bilduma.'],
     ['DEMOSTRACIÓN · SIN ALMACENAMIENTO COMPARTIDO', 'PROBA · BILTEGIRATZE PARTEKATURIK GABE'],
@@ -507,8 +515,8 @@
     const word = value.trim();
     let translated = (language === 'eu' ? translations : spanish).get(word);
     if (!translated) {
-      const match = language === 'eu' ? /^Fotografía ([1-4]) de 4$/.exec(word) : /^([1-4])\/4 argazkia$/.exec(word);
-      if (match) translated = language === 'eu' ? `${match[1]}/4 argazkia` : `Fotografía ${match[1]} de 4`;
+      const match = language === 'eu' ? /^Fotografía ([1-4]) de ([34])$/.exec(word) : /^([1-4])\/([34]) argazkia$/.exec(word);
+      if (match) translated = language === 'eu' ? `${match[1]}/${match[2]} argazkia` : `Fotografía ${match[1]} de ${match[2]}`;
     }
     return translated ? value.replace(word, translated) : value;
   }
