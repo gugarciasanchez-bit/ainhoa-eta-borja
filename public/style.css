@@ -1644,3 +1644,12 @@ body[data-page=reels]{overflow:hidden}
 .reel .reel-acciones .reel-hueco{visibility:hidden}
 .reel-flash{position:absolute;inset:0;z-index:5;pointer-events:none;background:#fffdf6;opacity:0}
 @media(hover:hover) and (pointer:fine){.reel-textos>div{flex-wrap:wrap;justify-content:center}.reel .reel-textos label{margin:0}}
+
+/* Cápsula del tiempo: borrar */
+.capsula-contenido .capsula-borrar { display: block; margin: 1rem auto 0; padding: .7rem 1rem; border: 0; background: none; color: #8a3d4a; text-decoration: underline; text-underline-offset: .25em; }
+.capsula-contenido .capsula-borrar:hover { background: none; color: var(--midnight); }
+.capsula-confirmar { width: min(90vw, 25rem); padding: 1.6rem 1.3rem; border-radius: 1rem; text-align: center; }
+.capsula-confirmar h2 { margin: 0 0 .6rem; font-size: 1.7rem; }
+.capsula-confirmar p { margin: 0 0 1.3rem; }
+.capsula-confirmar div { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.capsula-confirmar .capsula-si { background: #8a3d4a; border-color: #8a3d4a; color: var(--ivory); }

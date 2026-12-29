@@ -126,6 +126,47 @@ export function renderCapsule(root, {heading, back}) {
   let nombre = '', mensaje = '';
   const preload3D = () => { load3D().catch(() => {}); };
 
+  // Pide confirmación antes de borrar, porque no se puede deshacer.
+  function askDelete() {
+    return new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'capsula-confirmar';
+      dialog.setAttribute('aria-labelledby', 'capsula-confirmar-titulo');
+      dialog.innerHTML = `<form method="dialog">
+          <h2 id="capsula-confirmar-titulo">¿Borrar tu mensaje?</h2>
+          <p>Se borrará del todo y no podremos leerlo. Mientras la cápsula siga abierta, podrás escribir otro.</p>
+          <div><button value="no" autofocus>No, dejarlo</button><button value="si" class="capsula-si">Sí, borrar</button></div>
+        </form>`;
+      dialog.addEventListener('close', () => { dialog.remove(); resolve(dialog.returnValue === 'si'); }, {once: true});
+      root.append(dialog);
+      dialog.showModal();
+    });
+  }
+  function bindDelete() {
+    const control = content.querySelector('.capsula-borrar');
+    if (!control) return;
+    control.onclick = async () => {
+      if (!await askDelete() || !root.isConnected) return;
+      const controls = [...content.querySelectorAll('button, textarea')];
+      controls.forEach(node => { node.disabled = true; });
+      status.textContent = 'Borrando…';
+      try {
+        const response = await fetch('/api/capsula', {method: 'DELETE'});
+        if (response.status === 410) { if (root.isConnected) showClosed(); return; }
+        if (!response.ok) throw new Error();
+        mensaje = '';
+        clearDraft();
+        if (!root.isConnected) return;
+        showForm();
+        status.textContent = 'Tu mensaje se ha borrado.';
+        status.scrollIntoView({block: 'center'});
+      } catch {
+        status.textContent = 'No hemos podido borrar tu mensaje. Inténtalo de nuevo en un rato.';
+        controls.forEach(node => { node.disabled = false; });
+      }
+    };
+  }
+
   function showForm() {
     root.querySelector('.capsula').classList.remove('is-guardada');
     content.innerHTML = `<form>
@@ -133,13 +174,15 @@ export function renderCapsule(root, {heading, back}) {
         <textarea id="capsula-mensaje" rows="9" maxlength="${LIMIT}" required aria-describedby="capsula-plazo"></textarea>
         <div class="capsula-pie"><p><span>Firmado:</span> <strong translate="no"></strong></p><p class="capsula-cuenta"></p></div>
         <button type="submit">Guardar en la cápsula</button>
-        <p id="capsula-plazo" class="capsula-plazo">Un mensaje por invitado. Puedes cambiarlo hasta las 00:01 del 18 de junio de 2027.</p>
+        <p id="capsula-plazo" class="capsula-plazo">Un mensaje por invitado. Puedes cambiarlo o borrarlo hasta las 00:01 del 18 de junio de 2027.</p>
+        ${mensaje ? '<button type="button" class="capsula-borrar">Borrar mi mensaje</button>' : ''}
       </form>`;
     const form = content.querySelector('form');
     const field = form.querySelector('textarea');
     const count = form.querySelector('.capsula-cuenta');
     const submit = form.querySelector('button');
     form.querySelector('strong').textContent = nombre;
+    bindDelete();
     preload3D();
     field.value = (readDraft(nombre) ?? mensaje).slice(0, LIMIT);
     const paintCount = () => { count.textContent = `${field.value.length} / ${LIMIT}`; };
@@ -176,8 +219,10 @@ export function renderCapsule(root, {heading, back}) {
     status.textContent = '';
     root.querySelector('.capsula').classList.add('is-guardada');
     content.innerHTML = `<h2 tabindex="-1">Tu mensaje está guardado</h2>
-      <p>¡Gracias! Puedes cambiarlo hasta las 00:01 del 18 de junio de 2027.</p>
-      <button type="button">Cambiar mi mensaje</button>`;
+      <p>¡Gracias! Puedes cambiarlo o borrarlo hasta las 00:01 del 18 de junio de 2027.</p>
+      <button type="button">Cambiar mi mensaje</button>
+      <button type="button" class="capsula-borrar">Borrar mi mensaje</button>`;
+    bindDelete();
     content.querySelector('button').onclick = async () => {
       await playSeal(root, true);
       if (!root.isConnected) return;

@@ -69,8 +69,8 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 ## Cápsula del tiempo
 - `public/capsula.js`: cada invitado deja un mensaje privado de hasta 1.500 caracteres. Hace falta haber rellenado
   Confirmar (aunque sea para decir que no viene), porque el mensaje va ligado al teléfono de la confirmación.
-- Se puede escribir y cambiar hasta el 18 de junio de 2027 a las 00:01 (`capsulaCierre` en `_worker.js`).
-- `/admin` › Cápsula solo enseña cuántos hay hasta el 18 de junio de 2027 a las 20:00 (`capsulaApertura`); después, los mensajes.
+- Se puede escribir, cambiar y borrar hasta el 18 de junio de 2027 a las 00:01 (`capsulaCierre` en `_worker.js`).
+- `/admin` › Cápsula solo enseña quién ha escrito, sin el texto, hasta el 18 de junio de 2027 a las 20:00 (`capsulaApertura`); después, los mensajes.
 - «Reiniciar datos» no borra estos mensajes.
 - La animación en 3D al guardar y al editar está en `herramientas/capsula-3d/escena.js` (Three.js, licencia MIT). Se genera
   con `npm install && npm run generar`, que crea `public/capsula-3d.js`; después hay que subir su `?v=` en `capsula.js`.

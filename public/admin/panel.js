@@ -322,14 +322,26 @@ function renderAdminGallery(data, append) {
   }
 }
 
-function renderAdminCapsule({total, apertura, mensajes}) {
+function renderAdminCapsule({apertura, enviados, mensajes}) {
   if (!mensajes) {
+    const total = enviados.length;
     const box = document.createElement('section');
     box.className = 'admin-capsula';
     box.append(text('strong', total), text('h3', total === 1 ? 'mensaje guardado' : 'mensajes guardados'),
       text('p', `La cápsula está cerrada. Podréis leer los mensajes aquí a partir del ${madrid(apertura)}.`),
-      text('p', 'Cada invitado puede dejar un mensaje y cambiarlo hasta las 00:01 del 18 de junio de 2027.'));
+      text('p', 'Cada invitado puede dejar un mensaje, y cambiarlo o borrarlo hasta las 00:01 del 18 de junio de 2027.'));
     items.append(box);
+    if (!total) return;
+    const people = document.createElement('section');
+    people.className = 'admin-enviados';
+    const list = document.createElement('ul');
+    for (const {nombre, actualizado} of enviados.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))) {
+      const row = document.createElement('li');
+      row.append(text('strong', nombre), text('span', madrid(actualizado)));
+      list.append(row);
+    }
+    people.append(text('h3', 'Quién ha escrito'), list);
+    items.append(people);
     return;
   }
   if (!mensajes.length) items.append(text('p', 'No hay mensajes en la cápsula.'));
