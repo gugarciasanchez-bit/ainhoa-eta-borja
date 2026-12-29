@@ -219,7 +219,7 @@ if(i===5 || i===8 || i===9 || i===11){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery', 11:'capsule'}[i];
-  import('/extras.js?v=29').then(({renderExtras})=>{
+  import('/extras.js?v=30').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -246,10 +246,10 @@ if(i===7){
 if(i===12){
   const reels=document.createElement('div');
   app.replaceChildren(reels);
-  import('/reels.js?v=3').then(({renderReels})=>{
+  import('/reels.js?v=4').then(({renderReels})=>{
     if(reels.isConnected) renderReels(reels,newStream=>{stream=newStream;});
   }).catch(()=>{
-    if(reels.isConnected) reels.textContent='No hemos podido abrir las fotos para reels.';
+    if(reels.isConnected) reels.textContent='No hemos podido abrir los filtros.';
   });
 }
 }

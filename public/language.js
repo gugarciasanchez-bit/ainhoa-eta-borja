@@ -495,7 +495,7 @@
     ['Ir a Confirmar', 'Joan Baieztatu atalera'],
     ['No hemos podido abrir la cápsula. Inténtalo de nuevo en un rato.', 'Ezin izan dugu kapsula ireki. Saiatu berriro geroxeago.'],
     ['Guardando…', 'Gordetzen…'],
-    ['Fotos para reels', 'Reel-etarako argazkiak'],
+    ['Filtros', 'Iragazkiak'],
     ['Elige el texto', 'Aukeratu testua'],
     ['Portada', 'Azala'],
     ['Último baile', 'Azken dantzaldia'],
@@ -517,7 +517,7 @@
     ['Filtro siguiente', 'Hurrengo iragazkia'],
     ['Tu foto con el diseño de la boda', 'Zure argazkia ezkontzaren diseinuarekin'],
     ['No hemos podido preparar la foto. Inténtalo de nuevo.', 'Ezin izan dugu argazkia prestatu. Saiatu berriro.'],
-    ['No hemos podido abrir las fotos para reels.', 'Ezin izan dugu reel-etarako argazkien atala ireki.']
+    ['No hemos podido abrir los filtros.', 'Ezin izan ditugu iragazkiak ireki.']
   ]);
 
   const spanish = new Map(Array.from(translations, ([es, eu]) => [eu, es]));
