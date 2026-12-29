@@ -1,4 +1,4 @@
-// Fotomatón: una cabina con cortina, luces, pantalla y ranura. Las fotos no salen del dispositivo.
+// Fotomatón: una cabina a pantalla completa, con cortina, luces, pantalla y ranura. Las fotos no salen del dispositivo.
 // Para añadir un formato basta con sumarlo a `formats`: la miniatura, el encuadre y la tira salen de aquí.
 const column = (count, x, y, w, h, step) => Array.from({length: count}, (_, i) => [x, y + i * step, w, h]);
 const formats = [
@@ -84,8 +84,8 @@ async function printStrip(format, shots) {
 
 export function renderFotomaton(host, onStream) {
   host.innerHTML = `
-  <a class="extras-back" href="/extras">Volver a Extras</a>
   <section class="cabina" data-state="fuera">
+    <a class="cabina-salir" href="/extras" aria-label="Volver a Extras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div class="cabina-rotulo"><h1>Fotomatón</h1><p class="cabina-libre"><span>Libre</span></p></div>
     <div class="cabina-hueco">
       <i class="cabina-luz" aria-hidden="true"></i>
@@ -104,14 +104,17 @@ export function renderFotomaton(host, onStream) {
       <button type="button" class="cabina-boton"><i aria-hidden="true"></i><span>Pasad a la cabina</span></button>
       <p class="cabina-placa">Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.</p>
     </div>
-    <div class="cabina-salida"><span>FOTOS</span><div class="cabina-ranura" aria-hidden="true"></div></div>
+    <div class="cabina-bandeja" hidden>
+      <div class="cabina-salida"><p role="status"></p><div class="cabina-ranura" aria-hidden="true"></div></div>
+      <div class="cabina-caida"><img alt=""></div>
+      <div class="cabina-guardar"></div>
+    </div>
   </section>
-  <div class="cabina-bandeja" hidden><div class="cabina-caida"><img alt=""></div><div class="cabina-guardar"></div></div>
   <div class="cabina-flash" aria-hidden="true"></div>`;
 
   const $ = selector => host.querySelector(selector);
   const cabin = $('.cabina'), video = $('video'), status = $('.cabina-visor p'), sign = $('.cabina-cartel'), lamps = $('.cabina-pilotos'), counter = $('.cabina-cuenta');
-  const button = $('.cabina-boton'), label = button.querySelector('span'), fieldset = $('fieldset'), tray = $('.cabina-bandeja'), strip = tray.querySelector('img'), save = $('.cabina-guardar');
+  const button = $('.cabina-boton'), label = button.querySelector('span'), fieldset = $('fieldset'), tray = $('.cabina-bandeja'), strip = tray.querySelector('img'), save = $('.cabina-guardar'), outlet = $('.cabina-salida p');
   let format = formats[0], camera, stripUrl;
 
   function setState(state, message, action) {
@@ -129,9 +132,13 @@ export function renderFotomaton(host, onStream) {
     $('.cabina-encuadre').style.setProperty('--proporcion', w / h);
     lamps.innerHTML = '<i></i>'.repeat(format.photos.length);
   }
-  const showScreen = () => $('.cabina-hueco').scrollIntoView({behavior: calm() ? 'instant' : 'smooth', block: 'start'});
+  // Con la bandeja abierta, lo que queda detrás no se puede pulsar ni leer.
+  function openTray(open) {
+    tray.hidden = !open;
+    $('.cabina-hueco').inert = $('.cabina-mandos').inert = open;
+  }
   function clearStrip() {
-    tray.hidden = true;
+    openTray(false);
     strip.removeAttribute('src');
     save.replaceChildren();
     if (stripUrl) URL.revokeObjectURL(stripUrl);
@@ -142,7 +149,6 @@ export function renderFotomaton(host, onStream) {
     camera = null;
     counter.textContent = '';
     setState('fuera', message, 'Pasad a la cabina');
-    showScreen();
   }
 
   async function enter() {
@@ -154,7 +160,6 @@ export function renderFotomaton(host, onStream) {
       onStream(stream);
       video.srcObject = stream;
       await video.play();
-      showScreen();
       setState('dentro', 'Mirad al objetivo y pulsad el botón.', 'Hacer las fotos');
     } catch {
       if (host.isConnected) leave('No se pudo abrir la cámara. Revisa los permisos y utiliza un navegador con conexión HTTPS.');
@@ -165,7 +170,6 @@ export function renderFotomaton(host, onStream) {
     clearStrip();
     setState('posando', 'Preparaos…');
     [...lamps.children].forEach(lamp => lamp.classList.remove('hecha'));
-    showScreen();
     try {
       const shots = [];
       for (const photo of format.photos) {
@@ -197,9 +201,8 @@ export function renderFotomaton(host, onStream) {
     strip.src = stripUrl;
     strip.alt = 'Tira de fotografías en blanco y negro';
     await strip.decode();
-    tray.dataset.format = format.id;
-    tray.hidden = false;
-    $('.cabina-salida').scrollIntoView({behavior: calm() ? 'instant' : 'smooth', block: 'start'});
+    openTray(true);
+    outlet.textContent = 'Revelando tu tira…';
     if (!calm()) {
       // Baja a tirones, como el papel que empuja la máquina.
       await strip.animate([
@@ -221,8 +224,18 @@ export function renderFotomaton(host, onStream) {
     download.href = stripUrl;
     download.download = file.name;
     download.textContent = 'Descargar la tira';
-    save.append(download);
-    setState('dentro', 'Vuestra tira está lista.', 'Repetir las fotos');
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'cabina-otra';
+    again.textContent = 'Hacer otra tira';
+    again.onclick = () => {
+      clearStrip();
+      [...lamps.children].forEach(lamp => lamp.classList.remove('hecha'));
+      button.focus({preventScroll: true});
+    };
+    save.append(download, again);
+    outlet.textContent = 'Vuestra tira está lista.';
+    setState('dentro', 'Mirad al objetivo y pulsad el botón.');
   }
 
   fieldset.addEventListener('change', setFormat);
