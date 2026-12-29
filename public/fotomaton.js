@@ -188,11 +188,8 @@ export function renderFotomaton(host, onStream) {
     openTray(true);
     outlet.textContent = 'Revelando tu tira…';
     if (!calm()) {
-      // Baja a tirones, como el papel que empuja la máquina.
-      await print.animate([
-        {transform: 'translateY(-101%)'}, {transform: 'translateY(-72%)', offset: .25}, {transform: 'translateY(-70%)', offset: .34},
-        {transform: 'translateY(-38%)', offset: .58}, {transform: 'translateY(-36%)', offset: .67}, {transform: 'none'},
-      ], {duration: 3200, easing: 'ease-in-out'}).finished;
+      // Baja de seguido, a ritmo constante, y frena suave al final.
+      await print.animate([{transform: 'translateY(-101%)'}, {transform: 'none'}], {duration: 2800, easing: 'cubic-bezier(.35,.3,.45,1)'}).finished;
       if (!host.isConnected) return;
     }
     const file = new File([blob], `ainhoa-borja-fotomaton-${filter.id}.png`, {type: 'image/png'});
