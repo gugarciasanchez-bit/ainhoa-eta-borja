@@ -257,25 +257,30 @@ const icon = {
   save: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
 };
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icon[name]}</svg>`;
-const chips = (list, group) => list.map(({id, name}, i) => `
-  <label><input type="radio" name="reel-${group}" value="${id}"${i ? '' : ' checked'}><span class="reel-ficha"><canvas width="108" height="192"></canvas><b>${name}</b></span></label>`).join('');
+const lens = extra => `<div class="reel-lente ${extra}">${extra ? '' : '<video muted playsinline hidden></video>'}
+        <canvas width="${W}" height="${H}"></canvas><i class="reel-luces"></i><i class="reel-sombras"></i><i class="reel-vineta"></i></div>`;
 
 export function renderReels(host, onStream) {
   host.innerHTML = `
-  <section class="reel" data-state="inicio" data-panel="textos">
-    <header class="reel-rotulo"><a href="/extras" aria-label="Volver a Extras">${svg('back')}</a><h1>Fotos para reels</h1></header>
-    <div class="reel-sala"><div class="reel-marco"><div class="reel-pantalla">
-      <video muted playsinline hidden></video>
-      <canvas class="reel-foto" width="${W}" height="${H}"></canvas>
-      <i class="reel-luces"></i><i class="reel-sombras"></i><i class="reel-vineta"></i>
+  <section class="reel" data-state="inicio">
+    <h1 class="reel-oculto">Fotos para reels</h1>
+    <div class="reel-pantalla">
+      ${lens('')}${lens('reel-otra')}
       <canvas class="reel-diseno" width="${W}" height="${H}"></canvas>
-      <img class="reel-final" alt="Tu foto con el diseño de la boda" hidden>
-    </div></div></div>
-    <div class="reel-mandos">
-      <div class="reel-pestanas"><button type="button" data-tab="textos" aria-pressed="true">Textos</button><button type="button" data-tab="filtros" aria-pressed="false">Filtros</button></div>
-      <fieldset class="reel-tiras" data-list="textos"><legend>Elige el texto</legend><div>${chips(designs, 'texto')}</div></fieldset>
-      <fieldset class="reel-tiras" data-list="filtros"><legend>Elige el filtro</legend><div>${chips(filters, 'filtro')}</div></fieldset>
+      <img class="reel-final" draggable="false" alt="Tu foto con el diseño de la boda" hidden>
+    </div>
+    <div class="reel-arriba">
+      <a class="reel-redondo" href="/extras" aria-label="Volver a Extras">${svg('back')}</a>
+      <div class="reel-filtro">
+        <button type="button" class="reel-redondo" data-do="previous" aria-label="Filtro anterior">${svg('back')}</button>
+        <div><b aria-live="polite"></b><span aria-hidden="true">${'<i></i>'.repeat(filters.length)}</span></div>
+        <button type="button" class="reel-redondo reel-derecha" data-do="next" aria-label="Filtro siguiente">${svg('back')}</button>
+      </div>
       <p class="reel-aviso" role="status"></p>
+    </div>
+    <div class="reel-abajo">
+      <fieldset class="reel-textos"><legend class="reel-oculto">Elige el texto</legend><div>${designs.map(({id, name}, i) => `
+        <label><input type="radio" name="reel-texto" value="${id}"${i ? '' : ' checked'}><span>${name}</span></label>`).join('')}</div></fieldset>
       <div class="reel-acciones" data-for="inicio">
         <button type="button" data-do="camera">Abrir la cámara</button><button type="button" data-do="pick" class="reel-claro">Elegir una foto</button>
       </div>
@@ -295,27 +300,38 @@ export function renderReels(host, onStream) {
   </section>`;
 
   const $ = selector => host.querySelector(selector);
-  const root = $('.reel'), screen = $('.reel-pantalla'), video = $('video'), photo = $('.reel-foto'), overlay = $('.reel-diseno'), final = $('.reel-final');
+  const root = $('.reel'), screen = $('.reel-pantalla'), video = $('video'), overlay = $('.reel-diseno'), final = $('.reel-final');
+  const [lensNow, lensNext] = host.querySelectorAll('.reel-lente'), photo = lensNow.querySelector('canvas'), copy = lensNext.querySelector('canvas');
   const notice = $('.reel-aviso'), input = $('input[type=file]'), share = $('[data-do=share]'), save = $('[data-do=save]');
   const privacy = 'Las imágenes se procesan en este dispositivo y no se suben a ningún servidor.';
-  let design = designs[0], filter = filters[0], source, view = {x: .5, y: .5, zoom: 1};
-  let camera, facing = 'environment', file, finalUrl, job = 0, pending;
+  const centred = () => ({x: .5, y: .5, zoom: 1});
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let design = designs[0], filter = filters[0], source, view = centred();
+  let camera, facing = 'environment', file, finalUrl, job = 0, pending, hint;
 
   function setState(state, message = '') {
     root.dataset.state = state;
+    root.classList.remove('reel-limpia');
     for (const row of host.querySelectorAll('.reel-acciones')) row.hidden = row.dataset.for !== state;
     video.hidden = state !== 'camara';
     photo.hidden = state === 'camara';
     notice.textContent = message;
+    // Las indicaciones se van solas para dejar ver la foto.
+    clearTimeout(hint);
+    if (state !== 'inicio') hint = setTimeout(() => { notice.textContent = ''; }, 4500);
   }
 
   /* Pantalla: capas CSS al momento y, cuando hay foto, la imagen final encima en cuanto está hecha. */
+  function dress(lens, {id, sat, contrast, high, low, vignette}) {
+    for (const image of lens.querySelectorAll('video, canvas')) image.style.filter = id === 'natural' ? 'none' : `saturate(${sat}) contrast(${contrast})`;
+    lens.querySelector('.reel-luces').style.background = `rgb(${high})`;
+    lens.querySelector('.reel-sombras').style.background = `rgb(${low})`;
+    lens.querySelector('.reel-vineta').style.opacity = vignette;
+  }
   function showFilter() {
-    const {sat, contrast, high, low, vignette} = filter;
-    video.style.filter = photo.style.filter = filter.id === 'natural' ? 'none' : `saturate(${sat}) contrast(${contrast})`;
-    $('.reel-luces').style.background = `rgb(${high})`;
-    $('.reel-sombras').style.background = `rgb(${low})`;
-    $('.reel-vineta').style.opacity = vignette;
+    dress(lensNow, filter);
+    $('.reel-filtro b').textContent = filter.name;
+    host.querySelectorAll('.reel-filtro span i').forEach((dot, i) => dot.classList.toggle('activo', filters[i] === filter));
   }
   function showDesign() {
     const context = overlay.getContext('2d');
@@ -324,7 +340,7 @@ export function renderReels(host, onStream) {
     design.draw(context);
     context.restore();
   }
-  function showPhoto() { paint(photo, source, view); }
+  function showPhoto() { if (source) paint(photo, source, view); }
   function refresh() {
     job++;
     clearTimeout(pending);
@@ -352,35 +368,63 @@ export function renderReels(host, onStream) {
     share.hidden = !navigator.canShare?.({files: [file]});
     share.disabled = false;
     await final.decode().catch(() => {});
-    if (current === job) final.hidden = false;
-  }
-
-  /* Miniaturas con la foto que hay en pantalla. */
-  function showChips() {
-    const base = newCanvas(108, 192);
-    paint(base, source, view);
-    const canvases = list => [...host.querySelectorAll(`[data-list=${list}] canvas`)];
-    canvases('filtros').forEach((canvas, i) => {
-      canvas.getContext('2d').drawImage(base, 0, 0);
-      develop(canvas, {...filters[i], grain: 0});
-    });
-    canvases('textos').forEach((canvas, i) => {
-      const context = canvas.getContext('2d');
-      context.drawImage(base, 0, 0);
-      const full = newCanvas();
-      designs[i].draw(full.getContext('2d'));
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(full, 0, 0, 108, 192);
-      full.width = full.height = 0;
-    });
+    if (current === job && !swipe) final.hidden = false;
   }
   function usePhoto(image) {
     source = image;
-    view = {x: .5, y: .5, zoom: 1};
-    setState('foto', 'Mueve o amplía la foto con los dedos.');
+    view = centred();
+    setState('foto', 'Desliza para cambiar el filtro. Con dos dedos, mueve o amplía la foto.');
     showPhoto();
     refresh();
-    showChips();
+  }
+
+  /* Deslizar: el filtro nuevo entra por el lado, sobre una copia de lo que se ve, siguiendo al dedo. */
+  let swipe = null;
+  function copyScreen() {
+    const context = copy.getContext('2d');
+    if (root.dataset.state !== 'camara') { context.drawImage(photo, 0, 0); return; }
+    if (!video.videoWidth) return;
+    context.save();
+    if (video.classList.contains('reel-espejo')) { context.translate(W, 0); context.scale(-1, 1); }
+    paint(copy, video, centred());
+    context.restore();
+  }
+  function startSwipe() {
+    const mine = swipe = {step: 0, part: 0};
+    final.hidden = true;
+    copyScreen();
+    // Con la cámara abierta, la copia sigue en movimiento.
+    if (root.dataset.state === 'camara') requestAnimationFrame(function follow() {
+      if (swipe !== mine || !host.isConnected) return;
+      copyScreen();
+      requestAnimationFrame(follow);
+    });
+  }
+  const cut = (step, part) => step > 0 ? `inset(0 0 0 ${100 - part * 100}%)` : `inset(0 ${100 - part * 100}% 0 0)`;
+  function reveal(step, part) {
+    if (swipe.step !== step) {
+      swipe.step = step;
+      swipe.filter = filters[(filters.indexOf(filter) + step + filters.length) % filters.length];
+      dress(lensNext, swipe.filter);
+    }
+    swipe.part = part;
+    lensNext.style.clipPath = cut(step, part);
+    lensNext.classList.add('visible');
+  }
+  async function endSwipe(change) {
+    const {step, part, filter: chosen} = swipe, to = change ? 1 : 0;
+    swipe.settling = true;
+    if (step && !calm()) await lensNext.animate([{clipPath: cut(step, part)}, {clipPath: cut(step, to)}], {duration: 120 + 200 * Math.abs(to - part), easing: 'ease-out', fill: 'forwards'}).finished.then(animation => { lensNext.style.clipPath = cut(step, to); animation.cancel(); }, () => {});
+    swipe = null;
+    if (change && step) { filter = chosen; showFilter(); refresh(); }
+    else if (file) final.hidden = false;
+    lensNext.classList.remove('visible');
+  }
+  function changeFilter(step) {
+    if (swipe) return;
+    startSwipe();
+    reveal(step, 0);
+    endSwipe(true);
   }
 
   /* Cámara */
@@ -401,7 +445,7 @@ export function renderReels(host, onStream) {
       // Los ordenadores no dicen hacia dónde mira la cámara: se trata como la de los selfis.
       video.classList.toggle('reel-espejo', stream.getVideoTracks()[0].getSettings().facingMode !== 'environment');
       await video.play();
-      setState('camara');
+      setState('camara', 'Desliza para cambiar el filtro.');
       refresh();
     } catch {
       if (!host.isConnected) return;
@@ -416,8 +460,8 @@ export function renderReels(host, onStream) {
     if (!camera?.active || !video.videoWidth) return openCamera();
     const shot = newCanvas(), context = shot.getContext('2d');
     if (video.classList.contains('reel-espejo')) { context.translate(W, 0); context.scale(-1, 1); }
-    paint(shot, video, {x: .5, y: .5, zoom: 1});
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('.reel-flash').animate([{opacity: 0}, {opacity: .9, offset: .15}, {opacity: 0}], {duration: 420, easing: 'ease-out'});
+    paint(shot, video, centred());
+    if (!calm()) $('.reel-flash').animate([{opacity: 0}, {opacity: .9, offset: .15}, {opacity: 0}], {duration: 420, easing: 'ease-out'});
     usePhoto(shot);
   }
   async function pickPhoto() {
@@ -438,30 +482,29 @@ export function renderReels(host, onStream) {
     shoot,
     pick: () => input.click(),
     turn: () => { facing = facing === 'user' ? 'environment' : 'user'; openCamera(); },
-    again: () => { if (camera?.active) { setState('camara'); refresh(); } else openCamera(); },
+    again: () => { if (camera?.active) { setState('camara', 'Desliza para cambiar el filtro.'); refresh(); } else openCamera(); },
+    previous: () => changeFilter(-1),
+    next: () => changeFilter(1),
     share: () => { if (file) navigator.share({files: [file]}).catch(() => {}); },
   };
   host.addEventListener('click', event => {
-    const tab = event.target.closest('[data-tab]');
-    if (tab) {
-      root.dataset.panel = tab.dataset.tab;
-      host.querySelectorAll('[data-tab]').forEach(other => other.setAttribute('aria-pressed', other === tab));
-      return;
-    }
     actions[event.target.closest('button[data-do]')?.dataset.do]?.();
   });
   input.addEventListener('change', pickPhoto);
   host.addEventListener('change', ({target}) => {
-    if (target.name === 'reel-texto') { design = designs.find(({id}) => id === target.value); showDesign(); }
-    else if (target.name === 'reel-filtro') { filter = filters.find(({id}) => id === target.value); showFilter(); }
-    else return;
+    if (target.name !== 'reel-texto') return;
+    design = designs.find(({id}) => id === target.value);
+    showDesign();
     target.closest('label').scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'});
     refresh();
   });
 
-  /* Encuadrar: un dedo mueve, dos amplían; en el ordenador, arrastrar y la rueda. */
+  /* Gestos. Un dedo desliza entre filtros y dos mueven y amplían la foto; un toque esconde los botones.
+     Con ratón se arrastra la foto si sobra por los lados, y si no, se desliza; la rueda amplía. */
   const fingers = new Map();
+  let gesture = null;
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const hasPhoto = () => root.dataset.state === 'foto';
   function adjust(dx, dy, zoom = 1) {
     view.zoom = Math.min(4, Math.max(1, view.zoom * zoom));
     const {scale, sw, sh} = frame(source, view), unit = W / screen.clientWidth;
@@ -471,21 +514,43 @@ export function renderReels(host, onStream) {
     refresh();
   }
   screen.addEventListener('pointerdown', event => {
-    if (root.dataset.state !== 'foto') return;
+    if (event.button || swipe?.settling) return;
     fingers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     screen.setPointerCapture(event.pointerId);
+    if (fingers.size === 1) {
+      const loose = hasPhoto() && event.pointerType === 'mouse' && frame(source, view).crop[2] < sourceSize(source)[0] - 1;
+      gesture = {kind: 'toque', drag: loose ? 'mover' : 'deslizar', x: event.clientX, y: event.clientY, time: event.timeStamp};
+    } else if (gesture) {
+      if (swipe) endSwipe(false);
+      gesture.kind = hasPhoto() ? 'mover' : 'nada';
+    }
   });
   screen.addEventListener('pointermove', event => {
     const last = fingers.get(event.pointerId);
-    if (!last || root.dataset.state !== 'foto') return;
+    if (!last || !gesture) return;
     const before = fingers.size === 2 ? spread() : 0, part = 1 / fingers.size;
     fingers.set(event.pointerId, {x: event.clientX, y: event.clientY});
-    const dx = event.clientX - last.x, dy = event.clientY - last.y;
-    if (dx || dy) adjust(dx * part, dy * part, before ? spread() / before : 1);
+    const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+    if (gesture.kind === 'toque' && Math.hypot(dx, dy) > 8) {
+      gesture.kind = gesture.drag === 'mover' ? 'mover' : Math.abs(dx) > Math.abs(dy) ? 'deslizar' : 'nada';
+      if (gesture.kind === 'deslizar') startSwipe();
+    }
+    if (gesture.kind === 'deslizar' && swipe && !swipe.settling) reveal(dx < 0 ? 1 : -1, Math.min(1, Math.abs(dx) / screen.clientWidth));
+    if (gesture.kind === 'mover' && hasPhoto() && !swipe && (gesture.drag === 'mover' || fingers.size > 1)) {
+      adjust((event.clientX - last.x) * part, (event.clientY - last.y) * part, before ? spread() / before : 1);
+    }
   });
-  for (const type of ['pointerup', 'pointercancel']) screen.addEventListener(type, event => fingers.delete(event.pointerId));
+  for (const type of ['pointerup', 'pointercancel']) screen.addEventListener(type, event => {
+    if (!fingers.delete(event.pointerId) || fingers.size || !gesture) return;
+    const {kind, x, time} = gesture, done = type === 'pointerup';
+    gesture = null;
+    if (kind === 'deslizar' && swipe && !swipe.settling) {
+      const dx = event.clientX - x, quick = Math.abs(dx) > 24 && Math.abs(dx) / (event.timeStamp - time) > .35;
+      endSwipe(done && (swipe.part > .3 || quick));
+    } else if (kind === 'toque' && done && hasPhoto()) root.classList.toggle('reel-limpia');
+  });
   screen.addEventListener('wheel', event => {
-    if (root.dataset.state !== 'foto') return;
+    if (!hasPhoto() || swipe) return;
     event.preventDefault();
     adjust(0, 0, Math.exp(-event.deltaY / 500));
   }, {passive: false});
@@ -494,9 +559,8 @@ export function renderReels(host, onStream) {
   function showSample() {
     if (!sample) return;
     source = sample;
-    view = {x: .5, y: .5, zoom: 1};
+    view = centred();
     showPhoto();
-    showChips();
   }
   setState('inicio', privacy);
   showFilter();
@@ -511,12 +575,11 @@ export function renderReels(host, onStream) {
     if (!host.isConnected) return;
     showDesign();
     if (root.dataset.state === 'inicio' || !source) showSample();
-    else { showChips(); refresh(); }
+    else refresh();
     // Montserrat viene de Google y puede tardar más: al llegar se vuelve a dibujar.
     document.fonts.addEventListener('loadingdone', function redraw() {
       if (!host.isConnected) return document.fonts.removeEventListener('loadingdone', redraw);
       showDesign();
-      if (source) showChips();
       refresh();
     });
   });

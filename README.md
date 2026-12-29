@@ -57,6 +57,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - `designs` son los textos de la boda, dibujados en un canvas: se escriben ahí en castellano y en euskera con `tr(es, eu)`, no en
   `language.js`. Van entre y=250 y y=1580, porque Instagram tapa el resto de un reel con sus botones.
 - `filters` son los filtros: la misma cuenta se hace en `develop` (la foto) y con capas CSS (la pantalla).
+- La foto ocupa toda la pantalla. Un dedo desliza entre filtros, dos dedos mueven o amplían la foto y un toque esconde los botones.
 
 ## Galería
 - `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
