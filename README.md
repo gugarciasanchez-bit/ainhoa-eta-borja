@@ -52,6 +52,12 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Las texturas de la cabina (pintura, papel, tela y desgaste) se generan con `herramientas/fotomaton-texturas/generar.py`.
 - El filtro se calcula píxel a píxel (`develop`): Safari no aplica `ctx.filter` en el canvas.
 
+## Fotos para reels
+- `public/reels.js` (`/reels`, en Extras): fotos verticales de 1080×1920 con cámara o con una foto del móvil. No salen del móvil.
+- `designs` son los textos de la boda, dibujados en un canvas: se escriben ahí en castellano y en euskera con `tr(es, eu)`, no en
+  `language.js`. Van entre y=250 y y=1580, porque Instagram tapa el resto de un reel con sus botones.
+- `filters` son los filtros: la misma cuenta se hace en `develop` (la foto) y con capas CSS (la pantalla).
+
 ## Galería
 - `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
 - Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
