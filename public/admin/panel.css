@@ -152,3 +152,9 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
 .admin-carta { grid-column: 1 / -1; max-width: 42rem; padding: 1.4rem; }
 .admin-carta p { margin: 0 0 1rem; font: 1.1rem/1.65 Georgia, serif; }
 .admin-carta h3 { margin: 0; text-align: right; font: italic 1.1rem Georgia, serif; }
+.admin-enviados { grid-column: 1 / -1; max-width: 36rem; background: #fffefa; border: 1px solid #cbd6cc; padding: 1.1rem 1.4rem; }
+.admin-enviados h3 { margin: 0 0 .4rem; font: bold 1.25rem Georgia, serif; }
+.admin-enviados ul { margin: 0; padding: 0; list-style: none; }
+.admin-enviados li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; padding: .6rem 0; border-top: 1px solid #e2e8e1; }
+.admin-enviados strong { overflow-wrap: anywhere; min-width: 0; }
+.admin-enviados span { font-size: .9rem; color: #5a6b66; }

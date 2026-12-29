@@ -505,7 +505,7 @@ async function adminGaleria(request, url, env, path) {
 }
 
 // Cápsula del tiempo: un mensaje por invitado (según el teléfono de su confirmación).
-// Se escribe y se cambia hasta el 18 de junio a las 00:01; el panel no lo enseña hasta la noche antes de la boda.
+// Se escribe, se cambia y se borra hasta el 18 de junio a las 00:01; el panel solo enseña quién ha escrito hasta la noche antes de la boda.
 var capsulaCierre = Date.parse("2027-06-18T00:01:00+02:00");
 var capsulaApertura = Date.parse("2027-06-18T20:00:00+02:00");
 var capsulaLimite = 1500;
@@ -527,9 +527,15 @@ async function capsula(request, url, db) {
       const mensaje = await db.prepare("SELECT mensaje FROM capsula_mensajes WHERE guest_key=?").bind(attendancePhoneKey(guest.phone)).first("mensaje");
       return reply2({ abierta, invitado: true, nombre: guest.name, mensaje: mensaje ?? "" });
     }
-    if (request.method !== "POST") return reply2({ ok: false }, 405);
+    if (!["POST", "DELETE"].includes(request.method)) return reply2({ ok: false }, 405);
     if (request.headers.get("Origin") !== url.origin) return reply2({ ok: false }, 403);
     if (!abierta) return reply2({ ok: false }, 410);
+    if (request.method === "DELETE") {
+      const guest = await getGuestAttendance(request, db);
+      if (!guest) return reply2({ ok: false }, 403);
+      await db.prepare("DELETE FROM capsula_mensajes WHERE guest_key=?").bind(attendancePhoneKey(guest.phone)).run();
+      return reply2({ ok: true });
+    }
     const input = await readJSON(request, 12000);
     const mensaje = typeof input?.mensaje === "string" ? input.mensaje.replaceAll("\r\n", "\n").trim() : "";
     if (!mensaje || mensaje.length > capsulaLimite) return reply2({ ok: false }, 400);
@@ -546,10 +552,13 @@ async function capsula(request, url, db) {
 }
 async function adminCapsula(db) {
   await ensureCapsulaTable(db);
-  const total = await db.prepare("SELECT COUNT(*) AS n FROM capsula_mensajes").first("n");
-  if (Date.now() < capsulaApertura) return reply2({ total, apertura: capsulaApertura, mensajes: null });
+  if (Date.now() < capsulaApertura) {
+    // Antes de la apertura solo se dice quién ha escrito, nunca el texto.
+    const { results } = await db.prepare("SELECT nombre,actualizado FROM capsula_mensajes").all();
+    return reply2({ apertura: capsulaApertura, enviados: results, mensajes: null });
+  }
   const { results } = await db.prepare("SELECT nombre,mensaje FROM capsula_mensajes ORDER BY creado").all();
-  return reply2({ total, apertura: capsulaApertura, mensajes: results });
+  return reply2({ apertura: capsulaApertura, mensajes: results });
 }
 
 // ../export/Codigo/worker/admin.js
