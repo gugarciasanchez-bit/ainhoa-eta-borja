@@ -1,0 +1,12 @@
+{
+  "name": "ramo-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generar": "esbuild escena.js --bundle --minify --format=esm --legal-comments=eof --outfile=../../public/ramo-3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.170.0"
+  }
+}

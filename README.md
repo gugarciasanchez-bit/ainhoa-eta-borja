@@ -40,7 +40,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   y las tres páginas lo recuerdan.
 - La primera vez que se abre la app instalada, una ventana invita a activar las notificaciones
   (`inviteToNotify` en `public/avisos.js`). Sale una sola vez por dispositivo y no aparece en el navegador.
-- `public/extras.js`: menú de Extras (Fotomatón, ¿Cuánto nos conoces?, Galería, Cápsula del tiempo).
+- `public/extras.js`: menú de Extras (Fotomatón, Filtros, ¿Cuánto nos conoces?, Galería, El ramo, Cápsula del tiempo).
 - Lugar (`app.js`): bajo «El autobús» está el botón de avisos para los horarios.
 - Desde `/admin` › Avisos se ve cuántos esperan cada cosa y se envía el aviso.
 - Las claves de los avisos se crearon con la Action «Configurar notificaciones» y están en
@@ -75,6 +75,18 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La animación en 3D al guardar y al editar está en `herramientas/capsula-3d/escena.js` (Three.js, licencia MIT). Se genera
   con `npm install && npm run generar`, que crea `public/capsula-3d.js`; después hay que subir su `?v=` en `capsula.js`.
   Si el móvil no puede con ella, sale la versión plana.
+
+## El ramo
+- `public/ramo.js` (`/ramo`, en Extras): pantallas, controles y clasificación del juego. Los textos están en `language.js`.
+- La escena en 3D y las reglas están en `herramientas/ramo-3d` (Three.js, licencia MIT). Se genera con `npm install && npm run generar`,
+  que crea `public/ramo-3d.js`; después hay que subir su `?v=` en `ramo.js`.
+  - `reglas.js`: puntos, ritmo y vidas. Si cambia el ritmo, hay que copiarlo en `ramoMaximo` (`_worker.js`), que descarta puntuaciones imposibles.
+  - `texturas.js`: ruido procedural y los mapas que salen de él (color, normales, rugosidad y oclusión), y las cáusticas.
+  - `luz.js`: dispersión de luz, luz de borde y reflejo plano; oclusión de la escena, niebla volumétrica, brillo y mapeo de tonos.
+  - `figuras.js`: Ainhoa, los invitados, el ramo, la copa y el tacón. `escena.js`: el decorado, la cámara y el movimiento.
+- Hay cuatro niveles de calidad (`levels` en `escena.js`). Si el móvil va lento, baja solo y lo recuerda.
+- Jugar es libre. Para entrar en la clasificación hace falta haber rellenado Confirmar: una fila por invitado, con su mejor partida.
+  La web solo enseña el apodo; el nombre se ve en `/admin` › Ramo, donde se puede quitar a alguien. «Reiniciar datos» vacía la clasificación.
 
 ## Avisos programados
 - En `/admin` › Avisos se elige «Ahora» o «Programar» con fecha y hora (hora de España).
