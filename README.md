@@ -46,6 +46,11 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Las claves de los avisos se crearon con la Action «Configurar notificaciones» y están en
   Cloudflare como `VAPID_PRIVATE_JWK`.
 
+## Fotomatón
+- `public/fotomaton.js`: la cabina (cortina, pantalla, botón y ranura). Las fotos no salen del móvil.
+- Los formatos de tira están en la lista `formats`; de ella salen la miniatura, el encuadre y la tira final.
+- El blanco y negro se calcula píxel a píxel (`vintage`): Safari no aplica `ctx.filter` en el canvas.
+
 ## Galería
 - `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
 - Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
