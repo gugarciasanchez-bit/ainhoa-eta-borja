@@ -10,7 +10,7 @@ const more = element('more');
 const confirm = element('confirm');
 confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
-const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados',capsula:'Cápsula del tiempo'};
+const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados',capsula:'Cápsula del tiempo',ramo:'El ramo'};
 const previewPages = {galeria:['Galería','/galeria?vista-previa'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces?vista-previa']};
 let galleryState = 'pendiente';
 const madrid = ms => new Date(ms).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium',timeStyle:'short'});
@@ -353,6 +353,24 @@ function renderAdminCapsule({apertura, enviados, mensajes}) {
   }
 }
 
+function renderAdminRamo({puntuaciones}) {
+  items.append(text('p', 'En la web solo se ve el apodo. Si quitas a alguien, podrá volver a entrar con otra partida.'));
+  if (!puntuaciones.length) { items.append(text('p', 'Todavía no hay puntuaciones.')); return; }
+  puntuaciones.forEach(({apodo, nombre, puntos, creado, partida}, index) => {
+    const card = document.createElement('article'), actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(button('Quitar', async event => {
+      const control = event.currentTarget;
+      if (!await askDelete(`Se quitará a «${apodo}» de la clasificación.`)) return;
+      control.disabled = true;
+      try { await request('ramo', 'DELETE', {partida}); await load('ramo'); status.textContent = 'Se ha quitado.'; }
+      catch { status.textContent = 'No se ha podido quitar.'; control.disabled = false; }
+    }, 'danger'));
+    card.append(text('h3', `${index + 1}. ${apodo}`), text('p', `${puntos} puntos · ${nombre} · ${madrid(creado)}`), actions);
+    items.append(card);
+  });
+}
+
 async function renderNotifications(data) {
   const counts = data.notifications ?? {total:0, quiz:0, galeria:0, autobus:0};
   const grid = document.createElement('div');
@@ -370,7 +388,7 @@ async function renderNotifications(data) {
     ['/el-gran-dia','El día'],
     // ['/calendario','Calendario'], // Oculto por ahora: ver showCalendar en app.js
     ['/como-llegar','Lugar'],
-    ['/confirmar','Confirmar'],['/extras','Extras'],['/reels','Filtros'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
+    ['/confirmar','Confirmar'],['/extras','Extras'],['/reels','Filtros'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/ramo','El ramo'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">
       <option value="todos">Todos los que activaron avisos</option>
@@ -519,6 +537,7 @@ async function load(section, append = false) {
     else if (section === 'notifications') await renderNotifications(data);
     else if (section === 'gallery') renderAdminGallery(data, append);
     else if (section === 'capsula') renderAdminCapsule(data);
+    else if (section === 'ramo') renderAdminRamo(data);
     cursor = data.items?.at(-1)?.id;
     more.hidden = !data.more;
     more.onclick = ()=>load(section,true);

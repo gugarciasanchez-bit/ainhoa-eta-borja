@@ -69,7 +69,7 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
   inset: auto auto calc(.65rem + env(safe-area-inset-bottom, 0px)) 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: .18rem;
   width: min(34rem, calc(100% - 1rem));
   padding: .35rem;
@@ -88,7 +88,7 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
   border-radius: .9rem;
   color: #233748;
   background: transparent;
-  font: 600 clamp(.59rem, 2.5vw, .81rem)/1.15 system-ui, sans-serif;
+  font: 600 clamp(.52rem, 2.15vw, .81rem)/1.15 system-ui, sans-serif;
 }
 .admin-nav button[aria-pressed=true] { outline: none; background: #254637; color: white; }
 .admin-nav button:focus-visible { outline: 2px solid #254637; outline-offset: 2px; }
