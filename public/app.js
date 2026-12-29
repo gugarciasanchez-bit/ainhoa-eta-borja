@@ -237,7 +237,7 @@ if(i===calendarIndex){
 if(i===7){
   const booth=document.createElement('div');
   app.replaceChildren(booth);
-  import('/fotomaton.js?v=3').then(({renderFotomaton})=>{
+  import('/fotomaton.js?v=4').then(({renderFotomaton})=>{
     if(booth.isConnected) renderFotomaton(booth,newStream=>{stream=newStream;});
   }).catch(()=>{
     if(booth.isConnected) booth.textContent='No hemos podido abrir el fotomatón.';

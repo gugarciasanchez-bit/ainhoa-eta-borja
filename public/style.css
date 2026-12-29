@@ -1486,80 +1486,74 @@ video.background-film::-webkit-media-controls-start-playback-button {
 
 /* Fotomatón: la cabina, a pantalla completa y sin desplazamiento */
 body[data-page=fotomaton]{overflow:hidden}
-.cabina{--laca:#46565C;--laca-oscura:#343F43;position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(90deg,#36444a,var(--laca) 8%,#506167 50%,var(--laca) 92%,#36444a);box-shadow:inset 0 0 0 2px #2b3539,inset 0 0 40px #20282b80;--tinta:#3B4548;--crema:#E3D6B6;--ocre:#B98D4C;--teja:#A4654A;background-blend-mode:soft-light,normal}
-/* Roces y desconchones, más marcados hacia los bordes. No recibe pulsaciones. */
-.cabina:after,.cabina-mandos:after,.cabina-salida:after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/fotomaton/desgaste.webp) 0 0/640px;opacity:.62;-webkit-mask:radial-gradient(farthest-side,transparent 55%,#000 105%);mask:radial-gradient(farthest-side,transparent 55%,#000 105%)}
-.cabina>*{z-index:1}
+.cabina{--laca:#2C3E50;--laca-oscura:#1D2B39;position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));background:linear-gradient(90deg,#1b2936,var(--laca) 7%,#384d61 50%,var(--laca) 93%,#1b2936);box-shadow:inset 0 0 0 1px #d4af7f99,inset 0 2px 0 #ffffff30}
 .cabina>*{flex:none}
-.cabina-salir{position:absolute;z-index:4;left:calc(17px + env(safe-area-inset-left,0px));top:calc(27px + env(safe-area-inset-top,0px));display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tinta)}
+.cabina-salir{position:absolute;z-index:4;left:calc(17px + env(safe-area-inset-left,0px));top:calc(27px + env(safe-area-inset-top,0px));display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--midnight)}
 .cabina-salir svg{width:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .cabina-salir:focus-visible{outline:3px solid var(--midnight)}
-.cabina-rotulo{position:relative;text-align:center;padding:14px 52px 11px;border:3px solid #94764a;border-radius:9px;background:url(/fotomaton/papel.webp) 0 0/256px,radial-gradient(ellipse at 50% 45%,#f0e3c0,#e2d1a5 72%,#cbb685);box-shadow:0 0 14px #e9cf9340,inset 0 0 16px #8a6c3f66,0 2px 3px #0005;background-blend-mode:soft-light,normal}
-.cabina-rotulo:before{content:'';position:absolute;inset:4px;pointer-events:none;border:5px dotted #b98d4c;border-radius:8px;filter:drop-shadow(0 1px 0 #7d5f3580)}
-.cabina-rotulo h1{margin:0;font:400 clamp(28px,min(8.6vw,5vh),44px)/1 var(--font-display);letter-spacing:2px;color:var(--tinta)}
-.cabina-libre{margin:5px 0 0;font:600 10px/1 var(--font-body);letter-spacing:2.5px;text-transform:uppercase;color:var(--tinta)}
-.cabina-libre:before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#6d8462;box-shadow:inset 0 1px 2px #0006}
-.cabina:not([data-state=fuera]) .cabina-libre:before{background:#a4553f;box-shadow:inset 0 1px 2px #0006,0 0 5px #a4553f80}
-.cabina-hueco{position:relative;display:grid;grid-template-columns:13px minmax(0,1fr) 13px;gap:8px;flex:1 1 0;min-height:0;padding:18px 17px 11px;overflow:hidden;border-radius:6px;background:linear-gradient(#20282b66,transparent 26px),url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(90deg,#94957f,#c9c2a6 14%,#d3cbb0 50%,#c9c2a6 86%,#94957f);box-shadow:inset 0 0 26px #2b35398c,0 0 0 1px #2b3539;background-blend-mode:normal,soft-light,normal}
-.cabina-luz{border-radius:10px;border:1px solid #8f8566;background:url(/fotomaton/papel.webp) 0 0/256px,linear-gradient(90deg,#c9b98f,#efe2bd 50%,#c9b98f);transition:box-shadow .4s,filter .4s;filter:brightness(.84);background-blend-mode:soft-light,normal}
-.cabina[data-state=dentro] .cabina-luz,.cabina[data-state=posando] .cabina-luz{filter:none;box-shadow:0 0 15px 3px #f1dca28c}
-.cabina-marco{position:relative;display:flex;flex-direction:column;min-height:0;padding:26px 7px 7px;border-radius:14px;background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(#4f4238,#392f28);box-shadow:0 1px 0 #efe3c380,0 4px 8px #2b353966,inset 0 1px 0 #ffffff1f,inset 0 0 12px #0006;background-blend-mode:soft-light,normal}
-.cabina-objetivo{position:absolute;top:6px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;border:2px solid #8b8069;background:radial-gradient(circle at 35% 30%,#8c9a98 0 10%,#33413f 32%,#12100e 72%)}
+.cabina-rotulo{position:relative;text-align:center;padding:14px 52px 11px;border:3px solid var(--gold);border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#fffdf4,#f8ebca 75%,#ecd6a6);box-shadow:0 0 26px #ffe9b875,inset 0 0 14px #d4af7f80}
+.cabina-rotulo:before{content:'';position:absolute;inset:4px;pointer-events:none;border:5px dotted #e2b566;border-radius:8px;filter:drop-shadow(0 0 3px #ffd37e)}
+.cabina-rotulo h1{margin:0;font:400 clamp(28px,min(8.6vw,5vh),44px)/1 var(--font-display);letter-spacing:2px;color:var(--midnight)}
+.cabina-libre{margin:5px 0 0;font:600 10px/1 var(--font-body);letter-spacing:2.5px;text-transform:uppercase;color:var(--midnight)}
+.cabina-libre:before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#5f9a6d;box-shadow:0 0 7px #5f9a6d}
+.cabina:not([data-state=fuera]) .cabina-libre:before{background:#b8453a;box-shadow:0 0 7px #e0584a}
+.cabina-hueco{position:relative;display:grid;grid-template-columns:13px minmax(0,1fr) 13px;gap:8px;flex:1 1 0;min-height:0;padding:18px 17px 11px;overflow:hidden;border-radius:6px;background:linear-gradient(#10181f66,transparent 26px),linear-gradient(90deg,#aeb9ae,#dfe2d8 14%,#eceae0 50%,#dfe2d8 86%,#aeb9ae);box-shadow:inset 0 0 22px #1d2b3980}
+.cabina-luz{border-radius:10px;border:1px solid #b9b39f;background:linear-gradient(90deg,#e9dfc6,#fffdf3 50%,#e9dfc6);transition:box-shadow .4s,filter .4s;filter:brightness(.86)}
+.cabina[data-state=dentro] .cabina-luz,.cabina[data-state=posando] .cabina-luz{filter:none;box-shadow:0 0 20px 5px #fff3cf}
+.cabina-marco{position:relative;display:flex;flex-direction:column;min-height:0;padding:26px 7px 7px;border-radius:12px;background:linear-gradient(#26323d,#131b22);box-shadow:0 2px 0 #ffffffb0,0 5px 12px #1d2b3966,inset 0 1px 0 #ffffff38}
+.cabina-objetivo{position:absolute;top:6px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;border:2px solid #72808a;background:radial-gradient(circle at 35% 30%,#a3bfd9 0 12%,#22384e 30%,#05080b 70%)}
 .cabina-objetivo:after{content:'';position:absolute;left:24px;top:3px;width:5px;height:5px;border-radius:50%;background:#59302d}
-.cabina[data-state=posando] .cabina-objetivo:after{background:#c9573d;box-shadow:0 0 6px #c9573d}
-.cabina-cristal{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:16px/13px;background:#171411;container-type:size;box-shadow:inset 0 0 0 1px #0008}
-.cabina-cristal:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#f3e7c81a,#f3e7c808 30%,transparent 46%);box-shadow:inset 0 0 30px #0d0a08c0;border-radius:inherit}
+.cabina[data-state=posando] .cabina-objetivo:after{background:#ff5a48;box-shadow:0 0 8px #ff5a48}
+.cabina-cristal{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:#080c10;container-type:size;box-shadow:inset 0 0 0 1px #000}
+.cabina-cristal:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#ffffff24,#ffffff0a 27%,transparent 27.5%);box-shadow:inset 0 0 26px #000a}
 .cabina-encuadre{--proporcion:1.2889;position:relative;width:min(100cqw,calc(100cqh * var(--proporcion)));aspect-ratio:var(--proporcion)}
 .cabina-encuadre video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
-.cabina-cuenta{position:absolute;inset:auto 0 9%;text-align:center;font:clamp(46px,26cqh,92px)/1 var(--font-display);color:#f0e3c0;text-shadow:0 2px 10px #000a}
-.cabina-visor{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;margin-top:7px;padding:6px 10px;border-radius:5px;background:url(/fotomaton/papel.webp) 0 0/256px,linear-gradient(#dccda3,#cbb987);box-shadow:inset 0 0 0 1px #7d6a47,inset 0 0 9px #7d6a4780;background-blend-mode:soft-light,normal}
-.cabina-visor p{margin:0;font:600 11.5px/1.35 var(--font-body);letter-spacing:.3px;color:var(--tinta)}
+.cabina-encuadre:after{content:'';position:absolute;inset:14px;--l:#f9f7f1c4;background:linear-gradient(var(--l) 0 0) 0 0/20px 2px,linear-gradient(var(--l) 0 0) 0 0/2px 20px,linear-gradient(var(--l) 0 0) 100% 0/20px 2px,linear-gradient(var(--l) 0 0) 100% 0/2px 20px,linear-gradient(var(--l) 0 0) 0 100%/20px 2px,linear-gradient(var(--l) 0 0) 0 100%/2px 20px,linear-gradient(var(--l) 0 0) 100% 100%/20px 2px,linear-gradient(var(--l) 0 0) 100% 100%/2px 20px;background-repeat:no-repeat}
+.cabina-cuenta{position:absolute;inset:auto 0 9%;text-align:center;font:clamp(46px,26cqh,92px)/1 var(--font-display);color:#fffdf4;text-shadow:0 0 26px #000b,0 2px 8px #0009}
+.cabina-visor{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;margin-top:7px;padding:6px 10px;border-radius:4px;background:#0b1014;box-shadow:inset 0 0 0 1px #000,0 1px 0 #ffffff26}
+.cabina-visor p{margin:0;font:600 11.5px/1.35 var(--font-body);letter-spacing:.3px;color:#ffcf86;text-shadow:0 0 8px #ffb84a80}
 .cabina-pilotos{display:flex;flex:none;gap:6px}
-.cabina-pilotos i{width:10px;height:10px;border-radius:50%;background:#7c6547;box-shadow:inset 0 1px 2px #0009,0 1px 0 #f3e7c8}
-.cabina-pilotos .hecha{background:#b9502f;box-shadow:inset 0 1px 2px #0005,0 0 5px #b9502f99}
+.cabina-pilotos i{width:9px;height:9px;border-radius:50%;background:#4a3a24;box-shadow:inset 0 1px 2px #000}
+.cabina-pilotos .hecha{background:#ffcf86;box-shadow:0 0 8px #ffb84a}
 .cabina-cortina{position:absolute;inset:0;pointer-events:none}
 .cabina[data-state=fuera] .cabina-cortina{pointer-events:auto;cursor:pointer}
-.cabina .cabina-cartel{position:absolute;z-index:2;top:34%;left:50%;width:min(230px,72%);margin:0;padding:18px 16px 16px;transform:translateX(-50%);text-align:center;font:400 19px/1.3 var(--font-display);color:var(--tinta);background:url(/fotomaton/papel.webp) 0 0/256px,#e6dabb;border:1px solid #a98c5a;outline:1px solid #a98c5a80;outline-offset:-6px;border-radius:3px;box-shadow:inset 0 0 18px #b3986240,0 5px 9px #20282b66;transition:opacity .25s;background-blend-mode:soft-light,normal}
-.cabina-cartel:before{content:'';position:absolute;left:50%;bottom:100%;width:74px;height:74px;margin:0 0 -37px -37px;transform:rotate(45deg);border:solid #e0cfa4;border-width:2px 0 0 2px;clip-path:polygon(0 0,100% 0,0 100%)}
+.cabina .cabina-cartel{position:absolute;z-index:2;top:34%;left:50%;width:min(230px,72%);margin:0;padding:18px 16px 16px;transform:translateX(-50%);text-align:center;font:400 19px/1.3 var(--font-display);color:var(--midnight);background:#f9f7f1;border:1px solid var(--gold);outline:1px solid #d4af7f80;outline-offset:-6px;border-radius:5px;box-shadow:0 7px 14px #1d2b3966;transition:opacity .25s}
+.cabina-cartel:before{content:'';position:absolute;left:50%;bottom:100%;width:74px;height:74px;margin:0 0 -37px -37px;transform:rotate(45deg);border:solid var(--gold);border-width:2px 0 0 2px;clip-path:polygon(0 0,100% 0,0 100%)}
 .cabina:not([data-state=fuera]) .cabina-cartel{opacity:0}
-.cabina-cortina:before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:8px;background:linear-gradient(#c5a874,#a5834d 45%,#6d5531);box-shadow:0 2px 5px #0007}
-.cabina-cortina i{position:absolute;top:5px;bottom:0;left:0;width:50.5%;transform-origin:left;background:linear-gradient(#20282b80,transparent 38px,transparent 80%,#20282b59),url(/fotomaton/tela.webp) 0 0/256px,repeating-linear-gradient(90deg,#555f4d 0,#77806a 8px,#8b927b 13px,#6e7863 20px,#4c5545 26px,#697360 33px,#828a74 39px,#5d6754 46px);transition:transform 1.3s cubic-bezier(.6,.05,.25,1);background-blend-mode:normal,soft-light,normal}
+.cabina-cortina:before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:8px;background:linear-gradient(#f0d9b0,var(--gold) 45%,#8f7046);box-shadow:0 2px 5px #0007}
+.cabina-cortina i{position:absolute;top:5px;bottom:0;left:0;width:50.5%;transform-origin:left;background:linear-gradient(#1d2b3966,transparent 34px,transparent 82%,#1d2b3940),repeating-linear-gradient(90deg,#5d7569 0,#8ba398 9px,#a3b8ae 14px,#7b9488 21px,#566d62 27px);transition:transform 1.3s cubic-bezier(.6,.05,.25,1)}
 .cabina-cortina i+i{left:auto;right:0;transform-origin:right}
 .cabina:is([data-state=dentro],[data-state=posando],[data-state=revelando]) .cabina-cortina i{transform:scaleX(.075)}
-.cabina-mandos{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding:22px 12px 10px;border-radius:6px;color:#ebe0c6;background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(#3f4c50,var(--laca-oscura));box-shadow:inset 0 0 0 1px #232b2e,inset 0 1px 0 #ffffff1c;position:relative;background-blend-mode:soft-light,normal}
-/* Franjas de los 70, pintadas a lo ancho. */
-.cabina-mandos:before{content:'';position:absolute;left:0;right:0;top:0;height:12px;border-radius:6px 6px 0 0;background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(var(--ocre) 0 4px,var(--teja) 4px 8px,#d9c9a0 8px);background-blend-mode:soft-light,normal}
-.cabina-mandos>*{position:relative;z-index:1}
+.cabina-mandos{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding:12px 12px 10px;border-radius:6px;color:var(--ivory);background:linear-gradient(#22313f,var(--laca-oscura));box-shadow:inset 0 0 0 1px #0a1118,inset 0 2px 0 #ffffff1f}
 .cabina fieldset{width:100%;max-width:520px;min-width:0;margin:0;padding:0;border:0}
 .cabina legend{width:100%;padding:0;margin-bottom:8px;text-align:center;font:600 12px/1.3 var(--font-body);letter-spacing:.5px}
 .cabina-filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .cabina-filtros label{position:relative;display:block;margin:0;cursor:pointer}
 .cabina-filtros input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.cabina-tecla{display:flex;flex-direction:column;align-items:center;height:100%;padding:9px 3px 8px;border-radius:6px;color:var(--tinta);background:url(/fotomaton/papel.webp) 0 0/256px,linear-gradient(#b7ae93,#a1997f);box-shadow:0 4px 0 #262e30,inset 0 1px 0 #ffffff4d,inset 0 0 8px #5d553f66;transition:transform .12s,box-shadow .12s,background .2s;background-blend-mode:soft-light,normal}
-.cabina-tecla img{display:block;width:calc(100% - 8px);height:auto;border-radius:2px}
+.cabina-tecla{display:flex;flex-direction:column;align-items:center;height:100%;padding:9px 3px 8px;border-radius:8px;color:#dfe5e8;background:linear-gradient(#4a5d6e,#33475a);box-shadow:0 4px 0 #0e161d,inset 0 1px 0 #ffffff40;transition:transform .12s,box-shadow .12s,background .2s}
+.cabina-tecla img{display:block;width:calc(100% - 8px);height:auto;border-radius:3px}
 .cabina-tecla b{margin-top:7px;text-align:center;font:600 12px/1.2 var(--font-body)}
-.cabina-filtros input:checked+.cabina-tecla{transform:translateY(3px);color:var(--tinta);background:url(/fotomaton/papel.webp) 0 0/256px,linear-gradient(#efe0b6,#dfc88d);box-shadow:0 1px 0 #262e30,0 0 10px #e9cf9359,inset 0 0 8px #9b7f4a59;background-blend-mode:soft-light,normal}
+.cabina-filtros input:checked+.cabina-tecla{transform:translateY(3px);color:var(--midnight);background:radial-gradient(circle at 50% 35%,#fffdf2,#f6e2b4);box-shadow:0 1px 0 #0e161d,0 0 16px #ffdf9d99}
 .cabina-filtros input:focus-visible+.cabina-tecla{outline:3px solid var(--blue);outline-offset:2px}
 .cabina fieldset:disabled{opacity:.55}
-.cabina .cabina-boton{display:flex;flex-direction:column;align-items:center;gap:8px;width:auto;margin:14px 0 0;padding:0 10px;border:0;border-radius:12px;background:none;box-shadow:none;color:#ebe0c6;font:600 15px/1.2 var(--font-body);letter-spacing:0;cursor:pointer}
-.cabina-boton i{width:clamp(50px,9vh,78px);aspect-ratio:1;border-radius:50%;border:7px solid #8f8d80;background:url(/fotomaton/laca.webp) 0 0/256px,radial-gradient(circle at 40% 30%,#cf8a63,#b5674a 45%,#94503a 85%);box-shadow:0 0 0 2px #262e30,0 6px 0 2px #262e30,inset 0 -4px 8px #5d2c1d80,inset 0 2px 3px #f3d3b34d;transition:transform .1s,box-shadow .1s;background-blend-mode:soft-light,normal}
-.cabina-boton:active i{transform:translateY(5px);box-shadow:0 0 0 2px #262e30,0 1px 0 2px #262e30,inset 0 3px 9px #5d2c1d99}
+.cabina .cabina-boton{display:flex;flex-direction:column;align-items:center;gap:8px;width:auto;margin:14px 0 0;padding:0 10px;border:0;border-radius:12px;background:none;box-shadow:none;color:var(--ivory);font:600 15px/1.2 var(--font-body);letter-spacing:0;cursor:pointer}
+.cabina-boton i{width:clamp(50px,9vh,78px);aspect-ratio:1;border-radius:50%;border:7px solid #b7c0c4;background:radial-gradient(circle at 38% 28%,#fff1d2,#e5bf86 30%,#c4965a 78%);box-shadow:0 0 0 2px #0c141b,0 6px 0 2px #0c141b,inset 0 -5px 9px #7c582a80,0 0 24px #ffd28a66;transition:transform .1s,box-shadow .1s}
+.cabina-boton:active i{transform:translateY(5px);box-shadow:0 0 0 2px #0c141b,0 1px 0 2px #0c141b,inset 0 3px 9px #7c582a99}
 .cabina-boton:focus-visible{outline:3px solid var(--blue);outline-offset:5px}
 .cabina .cabina-boton:disabled{opacity:1}
-.cabina-boton:disabled i{filter:saturate(.6) brightness(.78)}
-.cabina-cartel small{display:block;margin-top:9px;padding-top:9px;border-top:1px solid #a98c5a80;font:400 11px/1.4 var(--font-body)}
-.cabina-bandeja{position:absolute;z-index:3;inset:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(#2b3437,#3b484c 30%,var(--laca));animation:cabina-bandeja .45s ease-out;background-blend-mode:soft-light,normal}
+.cabina-boton:disabled i{filter:saturate(.35) brightness(.7)}
+.cabina-cartel small{display:block;margin-top:9px;padding-top:9px;border-top:1px solid #d4af7f80;font:400 11px/1.4 var(--font-body)}
+.cabina-bandeja{position:absolute;z-index:3;inset:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:linear-gradient(#10181f,#22313f 30%,#2C3E50);animation:cabina-bandeja .45s ease-out}
 .cabina-bandeja[hidden]{display:none}
 @keyframes cabina-bandeja{from{transform:translateY(100%)}}
-.cabina-salida{position:relative;z-index:1;padding:19px 56px 12px;text-align:center;background:url(/fotomaton/laca.webp) 0 0/256px,linear-gradient(#bdb9a8,#989585 48%,#aeaa99);box-shadow:inset 0 1px 0 #e9e4d2,inset 0 0 0 1px #6b6a5d;color:var(--tinta);background-blend-mode:soft-light,normal}
+.cabina-salida{position:relative;z-index:1;padding:19px 56px 12px;text-align:center;background:linear-gradient(#dfe3e2,#a9b3b5 48%,#c9d0cf);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #75828a;color:var(--midnight)}
 .cabina-salida p{margin:0 0 13px;font:400 20px/1.2 var(--font-display)}
-.cabina-ranura{height:13px;max-width:360px;margin:auto;border-radius:7px;background:#15120f;box-shadow:inset 0 3px 5px #000,0 1px 0 #e9e4d2;position:relative}
+.cabina-ranura{height:13px;max-width:360px;margin:auto;border-radius:7px;background:#0a0f14;box-shadow:inset 0 3px 5px #000,0 1px 0 #fff}
 .cabina-caida{position:relative;z-index:2;flex:1;min-height:0;margin-top:-18px;overflow:hidden;container-type:size;text-align:center}
 .cabina-caida img{display:block;max-width:min(78cqw,330px);max-height:calc(100cqh - 12px);margin:auto;box-shadow:0 5px 12px #0009}
 .cabina-guardar{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;min-height:76px;padding:6px 10px 12px}
 .cabina .cabina-guardar>*{margin:0;padding:13px 16px;font-size:14px;text-align:center}
-.cabina .cabina-guardar>:not(.cabina-otra){color:var(--tinta);background:url(/fotomaton/papel.webp) 0 0/256px,#cfae73;background-blend-mode:soft-light,normal;border-color:#94764a}
-.cabina .cabina-otra{color:#ebe0c6;background:transparent;border:1px solid #ebe0c699}
+.cabina .cabina-otra{color:var(--ivory);background:transparent;border:1px solid #f9f7f199}
 .cabina-flash{position:fixed;inset:0;z-index:200;pointer-events:none;background:#fffdf6;opacity:0}
 @media(max-width:899px) and (orientation:portrait){
   .cabina-guardar>:first-child:nth-last-child(3){flex:1 0 100%;max-width:340px}
