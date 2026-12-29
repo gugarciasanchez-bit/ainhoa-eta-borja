@@ -51,7 +51,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La tira tiene siempre cuatro fotos. Los filtros están en la lista `filters`: `preview` es lo que se ve en pantalla y `tone` lo que sale en la tira.
 - El filtro se calcula píxel a píxel (`develop`): Safari no aplica `ctx.filter` en el canvas.
 
-## Fotos para reels
+## Filtros
 - `public/reels.js` (`/reels`, en Extras): fotos verticales de 1080×1920; al entrar se abre la cámara. No salen del móvil.
 - `designs` son los textos de la boda, dibujados en un canvas: se escriben ahí en castellano y en euskera con `tr(es, eu)`, no en
   `language.js`. Van entre y=250 y y=1580, porque Instagram tapa el resto de un reel con sus botones.

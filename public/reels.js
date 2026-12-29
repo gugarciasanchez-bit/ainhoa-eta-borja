@@ -1,4 +1,4 @@
-// Fotos para reels: fotos verticales 9:16 (1080×1920) con los textos de la boda y un filtro. No salen del dispositivo.
+// Filtros (/reels): fotos verticales 9:16 (1080×1920) con los textos de la boda y un filtro. No salen del dispositivo.
 // Instagram tapa la parte de arriba y la de abajo de un reel: los textos van siempre entre y=250 y y=1580.
 const W = 1080, H = 1920;
 const midnight = '#2C3E50', gold = '#D4AF7F', ivory = '#F9F7F1';
@@ -306,7 +306,7 @@ const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icon[name]}</
 export function renderReels(host, onStream) {
   host.innerHTML = `
   <section class="reel" data-state="abriendo">
-    <h1 class="reel-oculto">Fotos para reels</h1>
+    <h1 class="reel-oculto">Filtros</h1>
     <div class="reel-pantalla">
       <video muted playsinline></video>
       <canvas class="reel-foto" width="${W}" height="${H}"></canvas>

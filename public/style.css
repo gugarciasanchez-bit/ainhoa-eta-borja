@@ -1592,7 +1592,7 @@ body[data-page=fotomaton]{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.cabina-bandeja{animation:none}.cabina-cortina i,.cabina-encuadre,.cabina-tecla,.cabina-boton i{transition:none}}
 
-/* Fotos para reels: la foto a pantalla completa, con los botones encima */
+/* Filtros: la foto a pantalla completa, con los botones encima */
 .extras-app-reels{background:var(--blue);color:var(--midnight)}
 .extras-launcher li:last-child:nth-child(odd){grid-column:1/-1;width:50%;justify-self:center}
 body[data-page=reels]{overflow:hidden}
