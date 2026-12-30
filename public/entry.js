@@ -107,14 +107,14 @@ const previewMode = new URLSearchParams(location.search).has('vista-previa');
 if (!isMobile || isInstalled || previewMode || window.modo.activo) {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = '/style.css?v=154';
+  sheet.href = '/style.css?v=155';
   document.head.append(sheet);
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
   window.applyWeddingLanguage?.();
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=154';
+  appScript.src = '/app.js?v=155';
   document.body.append(appScript);
 } else {
   showInstallVideo();
