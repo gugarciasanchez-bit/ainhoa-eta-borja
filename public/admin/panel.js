@@ -11,7 +11,7 @@ const confirm = element('confirm');
 confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
 const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados',capsula:'Cápsula del tiempo',ramo:'El ramo'};
-const previewPages = {galeria:['Galería','/galeria?vista-previa'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces?vista-previa']};
+const comingSoon = {galeria:['Galería','/galeria'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces']};
 let galleryState = 'pendiente';
 const madrid = ms => new Date(ms).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium',timeStyle:'short'});
 const fold = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
@@ -127,9 +127,35 @@ function openResetDialog() {
   dialog.showModal();
 }
 
+// El modo administrador se guarda en este dispositivo: enseña en la app lo que los invitados todavía no ven.
+function adminModeBox() {
+  const box = document.createElement('section');
+  box.className = 'admin-preview';
+  const link = (label, href) => {
+    const node = text('a', label);
+    node.href = href;
+    node.className = 'admin-link-button';
+    node.onclick = () => window.modo.poner('si');
+    return node;
+  };
+  const pages = [...window.modo.ocultas.map(({nombre, ruta}) => [nombre, ruta]), ...proximamente.filter(topic => comingSoon[topic]).map(topic => comingSoon[topic])];
+  const enter = link('Ver la app completa', '/');
+  enter.classList.add('is-main');
+  box.append(text('h3', 'Modo administrador'),
+    text('p', 'Enseña la app entera en este dispositivo, también lo que los invitados todavía no ven. Para volver aquí desde la app, toca cinco veces seguidas el logotipo.'), enter);
+  if (pages.length) {
+    const list = document.createElement('div');
+    list.className = 'actions';
+    list.append(...pages.map(([label, href]) => link(label, href)));
+    box.append(text('p', 'Oculto a los invitados:'), list);
+  }
+  return box;
+}
+
 function renderOverview(summary,attendance) {
   const records = attendance?.items ?? [];
   const yes = records.filter(record=>record.attendance==='Sí');
+  items.append(adminModeBox());
   const grid=document.createElement('div');
   grid.className='admin-overview';
   const metrics=[
@@ -150,23 +176,6 @@ function renderOverview(summary,attendance) {
   }
   items.append(grid);
   if (!attendance || attendance.partial) items.append(text('p',attendance?'Las cifras de asistencia muestran solo las respuestas disponibles en la app.':'No se han podido consultar las confirmaciones.'));
-  const hidden = proximamente.filter(topic => previewPages[topic]);
-  if (hidden.length) {
-    const box = document.createElement('section');
-    box.className = 'admin-preview';
-    box.append(text('h3','Páginas sin publicar'), text('p','Los invitados ven «Próximamente». Desde aquí puedes ver cómo quedarán.'));
-    const list = document.createElement('div');
-    list.className = 'actions';
-    for (const topic of hidden) {
-      const [label, href] = previewPages[topic];
-      const link = text('a', 'Ver ' + label);
-      link.href = href;
-      link.className = 'admin-link-button';
-      list.append(link);
-    }
-    box.append(list);
-    items.append(box);
-  }
   const reset = document.createElement('details');
   reset.className = 'admin-reset';
   reset.append(text('summary','Reiniciar datos de la app'),
@@ -384,11 +393,9 @@ async function renderNotifications(data) {
   const form = document.createElement('form');
   form.className = 'admin-notify';
   const pageOptions = [['/','Inicio'],
-    // ['/historia','Historia'], // Oculta por ahora: ver showStory en app.js
-    ['/el-gran-dia','El día'],
-    // ['/calendario','Calendario'], // Oculto por ahora: ver showCalendar en app.js
+    ['/historia','Historia'],    ['/el-gran-dia','El día'],['/calendario','Calendario'],
     ['/como-llegar','Lugar'],
-    ['/confirmar','Confirmar'],['/extras','Extras'],['/reels','Filtros'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/ramo','El ramo'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']];
+    ['/confirmar','Confirmar'],['/extras','Extras'],['/reels','Filtros'],['/galeria','Galería'],['/cuanto-nos-conoces','¿Cuánto nos conoces?'],['/ramo','El ramo'],['/capsula','Cápsula del tiempo'],['/contacto','Contacto']].filter(([url]) => !window.modo.oculta(url)); // Un aviso no puede abrir una página oculta.
   form.innerHTML = `<h3>Enviar un aviso</h3>
     <label>A quién<select name="topic">
       <option value="todos">Todos los que activaron avisos</option>
@@ -568,5 +575,5 @@ login.onsubmit = event => {
   load('overview');
 };
 panel.querySelectorAll('[data-section]').forEach(node=>node.onclick=()=>load(node.dataset.section));
-element('logout').onclick = clearSession;
+element('logout').onclick = () => { window.modo.poner(null); clearSession(); };
 if (key) load('overview');

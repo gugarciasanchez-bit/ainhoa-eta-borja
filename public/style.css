@@ -1706,3 +1706,23 @@ body[data-page=ramo]{overflow:hidden}
 .ramo-tarjeta li.yo{border-radius:.6rem;background:#e9eee7;font-weight:600}
 @media(min-width:801px){.ramo-tarjeta{bottom:50%;transform:translate(-50%,50%)}}
 @media(min-width:1100px){.ramo-tarjeta{left:auto;right:4vw;transform:translateY(50%)}}
+
+/* Modo administrador */
+.brand { touch-action: manipulation; }
+header .admin-mode { position: absolute; left: 4%; min-height: 44px; padding: 6px 14px; border: 1px solid var(--gold); border-radius: 24px; background: var(--midnight); color: var(--ivory); font: 600 .875rem var(--font-body); letter-spacing: normal; box-shadow: none; }
+header nav a.solo-admin, .extras-launcher a.solo-admin .extras-app-icon { position: relative; }
+.solo-admin .extras-app-icon::after, header nav a.solo-admin::after { content: ''; position: absolute; width: 12px; height: 12px; border: 2px solid var(--ivory); border-radius: 50%; background: #c08a3e; }
+.solo-admin .extras-app-icon::after { top: -4px; right: -4px; width: 16px; height: 16px; }
+header nav a.solo-admin::after { top: 6px; left: calc(50% + 7px); }
+.admin-mode-dialog { width: min(90vw, 24rem); padding: 1.6rem 1.4rem 1.2rem; border: 1px solid var(--gold); border-radius: 1.2rem; background: var(--ivory); color: var(--midnight); text-align: center; }
+.admin-mode-dialog::backdrop { background: #2c3e5099; }
+.admin-mode-dialog h2 { margin: 0 0 .6rem; font: 400 1.7rem/1.2 var(--font-display); }
+.admin-mode-dialog p { margin: 0 0 1rem; line-height: 1.5; }
+.admin-mode-dialog :is(.button, button) { display: block; width: 100%; min-height: 48px; margin: 0 0 .6rem; padding: 12px; border: 1px solid var(--midnight); border-radius: 24px; background: var(--midnight); color: var(--ivory); font: 600 1rem/1.4 var(--font-body); letter-spacing: normal; text-align: center; box-shadow: none; }
+.admin-mode-dialog button, .admin-mode-dialog button:hover { background: transparent !important; color: var(--midnight) !important; }
+.admin-mode-dialog .admin-mode-note { font-size: .875rem; }
+.admin-mode-dialog form button { margin: 0; border-color: transparent; text-decoration: underline; }
+@media (max-width: 600px) {
+  header nav:has(.solo-admin) a { padding-inline: 0; }
+  header nav:has(.solo-admin) a span { max-width: none; font-size: clamp(6.6px, 2.05vw, 10px); white-space: nowrap; overflow-wrap: normal; }
+}
