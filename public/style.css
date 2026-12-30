@@ -1018,7 +1018,7 @@ main[data-page="como-llegar"] {
   max-width: none;
   padding: 0;
 }
-/* The photo is pinned under the header and becomes the page background on scroll.
+/* The photo is pinned under the header and fades away on scroll.
    Sticky instead of fixed: iOS mishandles fixed images, and page transitions would move them. */
 .venue-backdrop {
   position: sticky;
@@ -1027,33 +1027,19 @@ main[data-page="como-llegar"] {
   height: 0;
 }
 .venue-backdrop-view {
-  --photo-height: 133.334cqi;
   position: absolute;
   inset: 0 0 auto;
-  height: calc(100vh - var(--site-header-height));
-  height: calc(100lvh - var(--site-header-height));
+  aspect-ratio: 3 / 4;
   overflow: hidden;
-  container-type: inline-size;
-  will-change: opacity;
-}
-.venue-backdrop-soft {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 50%;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  opacity: 0;
-  translate: -50%;
   will-change: opacity;
 }
 .venue-backdrop-photo {
   position: absolute;
-  inset: 0 0 auto;
-  height: var(--photo-height);
+  inset: 0;
   will-change: opacity;
 }
-.venue-backdrop-photo img {
+/* Same crop in both, so nothing shifts while one gives way to the other. */
+.venue-backdrop-view img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1094,14 +1080,8 @@ main[data-page="como-llegar"] {
 /* Full width: cropped to the façade, with the couple above the title and the title above the nav. */
 @media (min-width: 701px) {
   main[data-page="como-llegar"] { --venue-height: max(21rem, calc(100svh - var(--site-header-height) - 2.5rem)); }
-  .venue-frame { aspect-ratio: auto; block-size: var(--venue-height); }
-  .venue-backdrop-view { --photo-height: var(--venue-height); }
+  .venue-frame, .venue-backdrop-view { aspect-ratio: auto; block-size: var(--venue-height); }
   .venue-backdrop-photo::after { inset-block-start: 60%; background: linear-gradient(transparent, #101618cc); }
-  /* Same crop as the sharp photo, so nothing shifts while one gives way to the other. */
-  .venue-backdrop-soft {
-    inset-block-start: calc((var(--photo-height) - max(133.334cqi, var(--photo-height))) * .505);
-    width: max(100%, calc(var(--photo-height) * .75));
-  }
   .venue-scene-copy { inset-block-end: 4.75rem; }
   .venue-scene-copy h1 { font-size: clamp(2rem, min(5cqi, 7.5svh), 5.3rem); }
   .venue-scene-copy p { margin-top: .4rem; font-size: clamp(1rem, 1.5cqi, 1.25rem); }

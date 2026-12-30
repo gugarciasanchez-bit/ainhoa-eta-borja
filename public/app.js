@@ -499,7 +499,7 @@ const venuePhotos = [
 const venuePage = `
   <div class="venue-backdrop">
     <div class="venue-backdrop-view">
-      <img class="venue-backdrop-soft" src="/como-llegar/mirandonos-fondo.webp" width="480" height="1152" alt="">
+      <img class="venue-backdrop-soft" src="/como-llegar/mirandonos-fondo.webp" width="480" height="640" alt="">
       <div class="venue-backdrop-photo">
         <img src="/como-llegar/mirandonos.webp" width="1512" height="2016" alt="Ainhoa y Borja mirándose en el balcón de Pagaigoikoa">
       </div>
@@ -557,22 +557,24 @@ const venuePage = `
   </div>`;
 
 // The photo stays still while the page scrolls: it gives way to an already blurred copy
-// (cheaper on phones than an animated filter), and both fade into a background.
+// (cheaper on phones than an animated filter), and both are gone by the time the gallery
+// reaches the middle of the screen.
 function setupVenueBackdrop() {
   const view = app.querySelector('.venue-backdrop-view');
-  const soft = view.querySelector('.venue-backdrop-soft');
   const photo = view.querySelector('.venue-backdrop-photo');
   const copy = app.querySelector('.venue-scene-copy');
+  const gallery = app.querySelector('.venue-photo-gallery');
   const events = new AbortController();
   let frame = 0;
 
   function update() {
     frame = 0;
     if (!view.isConnected) return events.abort();
-    const progress = Math.min(1, Math.max(0, window.scrollY / (photo.offsetHeight * .55)));
-    soft.style.opacity = Math.min(1, progress * 3);
+    const galleryTop = gallery.getBoundingClientRect().top + window.scrollY;
+    const fadeLength = Math.max(1, galleryTop - document.documentElement.clientHeight / 2);
+    const progress = Math.min(1, Math.max(0, window.scrollY / fadeLength));
     photo.style.opacity = 1 - Math.min(1, progress / .75);
-    view.style.opacity = 1 - .62 * progress;
+    view.style.opacity = 1 - progress;
     copy.style.opacity = 1 - Math.min(1, progress * 1.6);
   }
   const schedule = () => { frame ||= requestAnimationFrame(update); };
