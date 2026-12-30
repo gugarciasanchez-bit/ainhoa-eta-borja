@@ -20,6 +20,7 @@ if(i===2){
 }
 if(i===3){
   app.innerHTML = venuePage;
+  setupVenueBackdrop();
   setupVenuePhotos();
   const busNotify = app.querySelector('.bus-notify');
   import('/avisos.js?v=2').then(({setupNotifyButton})=>{
@@ -496,9 +497,16 @@ const venuePhotos = [
 ];
 
 const venuePage = `
+  <div class="venue-backdrop">
+    <div class="venue-backdrop-view">
+      <img class="venue-backdrop-soft" src="/como-llegar/mirandonos-fondo.webp" width="480" height="1152" alt="">
+      <div class="venue-backdrop-photo">
+        <img src="/como-llegar/mirandonos.webp" width="1512" height="2016" alt="Ainhoa y Borja mirándose en el balcón de Pagaigoikoa">
+      </div>
+    </div>
+  </div>
   <section class="venue-scene" aria-labelledby="pagaigoikoa-title">
     <div class="venue-frame">
-      <img src="/como-llegar/mirandonos.webp" width="1512" height="2016" alt="Ainhoa y Borja mirándose en el balcón de Pagaigoikoa">
       <div class="venue-scene-copy">
         <h1 id="pagaigoikoa-title">BASERRI PAGAIGOIKOA</h1>
         <p>El lugar que nos enamoró desde el primer momento</p>
@@ -547,6 +555,31 @@ const venuePage = `
       </div>
     </section>
   </div>`;
+
+// The photo stays still while the page scrolls: it gives way to an already blurred copy
+// (cheaper on phones than an animated filter), and both fade into a background.
+function setupVenueBackdrop() {
+  const view = app.querySelector('.venue-backdrop-view');
+  const soft = view.querySelector('.venue-backdrop-soft');
+  const photo = view.querySelector('.venue-backdrop-photo');
+  const copy = app.querySelector('.venue-scene-copy');
+  const events = new AbortController();
+  let frame = 0;
+
+  function update() {
+    frame = 0;
+    if (!view.isConnected) return events.abort();
+    const progress = Math.min(1, Math.max(0, window.scrollY / (photo.offsetHeight * .55)));
+    soft.style.opacity = Math.min(1, progress * 3);
+    photo.style.opacity = 1 - Math.min(1, progress / .75);
+    view.style.opacity = 1 - .62 * progress;
+    copy.style.opacity = 1 - Math.min(1, progress * 1.6);
+  }
+  const schedule = () => { frame ||= requestAnimationFrame(update); };
+  window.addEventListener('scroll', schedule, {passive: true, signal: events.signal});
+  window.addEventListener('resize', schedule, {signal: events.signal});
+  update();
+}
 
 function setupVenuePhotos() {
   const track = app.querySelector('.venue-photo-track');
