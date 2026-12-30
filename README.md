@@ -20,16 +20,16 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Si cambia la duración de algún paso en `escena.js`, hay que actualizar los tiempos de `installVideos`
   en `public/entry.js`, y al regenerarlos subir el `?v=` de los vídeos en ese mismo archivo.
 
-## Historia (oculta)
+## Páginas ocultas y modo administrador
+- `public/modo.js`: la lista `ocultas` son las páginas que los invitados no ven (Historia, Calendario y El ramo). Están ocultas, no borradas:
+  su dirección lleva a Inicio o a Extras y no salen en los avisos. Para publicar una, quitarla de la lista y subir las versiones.
+- El modo administrador enseña la app entera en ese dispositivo: las `ocultas` y las que están en `proximamente`. Se activa en `/admin` › Resumen
+  («Ver la app completa»). A `/admin` se llega desde la app con cinco toques seguidos en el logotipo.
+- Con el modo activo sale el botón «Admin» arriba a la izquierda, y un punto dorado marca lo que los invitados no ven.
+- El modo se guarda en `localStorage` y solo decide qué se enseña: el código de las páginas ocultas es público, como el del resto de la web.
+  Los datos de los invitados siguen pidiendo `ADMIN_KEY`.
 
-- La sección Historia está oculta, no borrada: `showStory = false` en `public/app.js`. Mientras tanto `/historia` lleva a Inicio.
-- Para recuperarla: `showStory = true`, descomentar su línea en `public/admin/panel.js` y subir las versiones.
-
-## Calendario (oculto)
-
-- La sección Calendario está oculta, no borrada: `showCalendar = false` en `public/app.js`. Mientras tanto `/calendario` lleva a Inicio.
-- Para recuperarla: `showCalendar = true`, descomentar su línea en `public/admin/panel.js` y subir las versiones.
-
+## Calendario
 - `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Se muestran de enero a julio (`shownMonths`).
 - Cada texto nuevo lleva su traducción en `public/language.js`.
 
@@ -63,7 +63,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
 - Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
   Allí también se suben las fotos del fotógrafo, que aparecen en «Del fotógrafo».
-- Vista previa mientras está sin publicar: `/galeria?vista-previa` (enlace en `/admin` › Resumen).
+- Vista previa mientras está sin publicar: el modo administrador o `/galeria?vista-previa`.
 - Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
 
 ## Cápsula del tiempo

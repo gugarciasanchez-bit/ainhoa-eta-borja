@@ -158,3 +158,7 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
 .admin-enviados li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; padding: .6rem 0; border-top: 1px solid #e2e8e1; }
 .admin-enviados strong { overflow-wrap: anywhere; min-width: 0; }
 .admin-enviados span { font-size: .9rem; color: #5a6b66; }
+
+/* Modo administrador */
+.admin-preview .actions .admin-link-button { background: transparent; color: #254637; box-shadow: inset 0 0 0 1px #254637; }
+.admin-preview .is-main { margin-bottom: 1rem; }
