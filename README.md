@@ -60,7 +60,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La foto ocupa toda la pantalla. Un dedo desliza entre filtros, dos dedos mueven o amplían la foto y un toque esconde los botones.
 
 ## Galería
-- `public/galeria.js`: página de la galería (subida de fotos de invitados, rejilla y visor).
+- `public/galeria.js`: página de la galería (subida de fotos de invitados, cuadrícula de fotos cuadradas y visor con la foto entera).
 - Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
   Allí también se suben las fotos del fotógrafo, que aparecen en «Del fotógrafo».
 - Vista previa mientras está sin publicar: el modo administrador o `/galeria?vista-previa`.

@@ -1,5 +1,5 @@
 import {proximamente} from '/avisos.js?v=2';
-import {preparePhoto, photoForm} from '/galeria.js?v=1';
+import {preparePhoto, photoForm} from '/galeria.js?v=2';
 
 const element = id => document.getElementById(id);
 const login = element('login');

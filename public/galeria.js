@@ -1,14 +1,14 @@
 // Galería de fotos: invitados (con revisión previa) y fotógrafo.
 const nameKey = 'ab-galeria-nombre';
-const MAX_SIDE = 1600, MINI_SIDE = 480;
+const MAX_SIDE = 1600, MINI_SIDE = 800, MINI_SHORT = 400;
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 function canvasBlob(canvas, quality) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('encode')), 'image/jpeg', quality));
 }
-async function scaled(image, side, qualities, limit) {
-  const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+async function scaled(image, side, qualities, limit, short = Infinity) {
+  const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight), short / Math.min(image.naturalWidth, image.naturalHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -32,7 +32,8 @@ export async function preparePhoto(file) {
     image.src = url;
     await image.decode();
     const full = await scaled(image, MAX_SIDE, [.82, .72, .6], 680_000);
-    const mini = await scaled(image, MINI_SIDE, [.72, .6], 85_000);
+    // La rejilla recorta la miniatura en cuadrado: lo que cuenta para que se vea nítida es el lado corto.
+    const mini = await scaled(image, MINI_SIDE, [.72, .6, .45, .3], 85_000, MINI_SHORT);
     return {foto: full.blob, mini: mini.blob, ancho: full.width, alto: full.height};
   } finally {
     URL.revokeObjectURL(url);
@@ -99,8 +100,7 @@ export function renderGallery(root, {heading, back, preview = false}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'galeria-item';
-    button.style.setProperty('--ratio', `${photo.ancho} / ${photo.alto}`);
-    button.innerHTML = `<img src="/api/galeria/${photo.id}/mini" alt="" loading="lazy" width="${photo.ancho}" height="${photo.alto}"><span translate="no">${escapeHTML(photo.nombre)}</span>`;
+    button.innerHTML = `<img src="/api/galeria/${photo.id}/mini" alt="" loading="lazy" width="${photo.ancho}" height="${photo.alto}">`;
     button.setAttribute('aria-label', photo.nombre);
     button.onclick = () => open(index);
     return button;
