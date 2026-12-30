@@ -271,7 +271,7 @@ export function renderRamo(host) {
     game?.dispose();
   }
 
-  import('/ramo-3d.js?v=1').then(async ({createGame}) => {
+  import('/ramo-3d.js?v=2').then(async ({createGame}) => {
     if (!host.isConnected) return;
     const remembered = store.get(detail), touch = matchMedia('(pointer: coarse)').matches;
     game = await createGame(canvas, {logoURL: '/ab-512.png', onEvent, calm, level: remembered === null ? (touch ? 1 : 0) : Number(remembered) || 0});

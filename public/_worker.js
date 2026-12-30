@@ -575,9 +575,9 @@ async function ensureRamoTable(db) {
 // Lo máximo que se puede sacar en ese tiempo. El ritmo es el de herramientas/ramo-3d/reglas.js.
 function ramoMaximo(seconds) {
   let next = 1.5, total = 0;
-  for (let n = 0; next + Math.max(1.05, 2.05 * 0.977 ** n) <= seconds; n++) {
+  for (let n = 0; next + Math.max(0.78, 1.7 * 0.945 ** n) <= seconds; n++) {
     total += n > 5 ? 30 : 15;
-    next += Math.max(0.95, 2.35 * 0.966 ** n);
+    next += Math.max(0.42, 0.52 - n * 0.001, 1.7 * 0.915 ** n);
   }
   return total;
 }
