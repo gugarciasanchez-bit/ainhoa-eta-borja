@@ -315,14 +315,14 @@ export async function createGame(canvas, {logoURL, onEvent = () => {}, level = 1
   };
   const scales = {ramo: 1.22, dorado: 1.28, copa: 1.12, tacon: 1.08};
   const pool = {ramo: [], dorado: [], copa: [], tacon: []};
-  for (const [kind, build] of Object.entries(builders)) for (let i = 0; i < (kind === 'dorado' ? 1 : 3); i++) { const object = build(); object.visible = false; object.scale.setScalar(scales[kind]); scene.add(object); pool[kind].push(object); }
+  for (const [kind, build] of Object.entries(builders)) for (let i = 0; i < (kind === 'dorado' ? 2 : 4); i++) { const object = build(); object.visible = false; object.scale.setScalar(scales[kind]); scene.add(object); pool[kind].push(object); }
   const flying = [];
   // El ramo que Ainhoa tiene en las manos antes de lanzarlo
   const inHand = {ramo: makeBouquet(pink, petals, leaf), dorado: makeBouquet(golden, goldPetals, leaf)};
   for (const object of Object.values(inHand)) { object.visible = false; scene.add(object); }
 
   // Aro en el suelo que marca dónde cae cada ramo
-  const rings = Array.from({length: 4}, () => { const ring = new Mesh(new RingGeometry(.40, .47, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({color: new Color('#ffc870').multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending})); ring.position.set(0, .012, PLAYER_Z); ring.visible = false; scene.add(ring); return ring; });
+  const rings = Array.from({length: 7}, () => { const ring = new Mesh(new RingGeometry(.40, .47, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({color: new Color('#ffc870').multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending})); ring.position.set(0, .012, PLAYER_Z); ring.visible = false; scene.add(ring); return ring; });
 
   // Pétalos sueltos y chispas
   const FLAKES = 90, flakeGeometry = new CircleGeometry(.045, 14).scale(.85, 1.2, 1); { const p = flakeGeometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) ** 2) * 9 + (p.getY(i) ** 2) * 5); flakeGeometry.computeVertexNormals(); }
@@ -367,7 +367,10 @@ export async function createGame(canvas, {logoURL, onEvent = () => {}, level = 1
   const hands = new Vector3();
   const ground2 = new Vector3();
   function launch(item) {
-    const object = pool[item.kind].find(o => !o.visible); if (!object) return;
+    let object = pool[item.kind].find(o => !o.visible);
+    // Si están todos en uso se hace otro igual: nada puede caer sin verse
+    if (!object) { object = pool[item.kind][0].clone(); scene.add(object); pool[item.kind].push(object); }
+    object.scale.setScalar(scales[item.kind]);
     object.visible = true;
     const good = item.kind === 'ramo' || item.kind === 'dorado';
     const from = good ? hands.clone() : new Vector3((item.x > 0 ? -1 : 1) * 3.1, 3.4, -1.4);
@@ -389,8 +392,8 @@ export async function createGame(canvas, {logoURL, onEvent = () => {}, level = 1
         f.fall += dt; f.vy -= 14 * dt; o.position.y += f.vy * dt; o.position.x += f.vx * dt;
         if (o.position.y < .2) { o.position.y = .2; if (!f.landed && f.good) burst(flakeList, o.position, 9, 2.4, 1.6); f.landed = true; f.vy = Math.abs(f.vy) * .28; f.vx *= .4; }
         if (f.ring) f.ring.material.opacity = Math.max(0, f.ring.material.opacity - dt * 4);
-        const s = scales[f.kind] * clamp((1.15 - f.fall) * 5, 0, 1); o.scale.setScalar(Math.max(s, .001));
-        if (f.fall > 1.15) { o.scale.setScalar(scales[f.kind]); remove(f); }
+        const s = scales[f.kind] * clamp((.75 - f.fall) * 5, 0, 1); o.scale.setScalar(Math.max(s, .001));
+        if (f.fall > .75) { o.scale.setScalar(scales[f.kind]); remove(f); }
       }
     }
   }
@@ -410,7 +413,8 @@ export async function createGame(canvas, {logoURL, onEvent = () => {}, level = 1
   function pose(dt) {
     // Ainhoa: sostiene el ramo delante y lo lanza por encima de la cabeza
     const next = rules && mood === 'jugando' ? rules.nextBouquet() : null, wait = next ? next.start - rules.time : 9;
-    if (next && wait < .55) { held = next.kind; toss = clamp(1 - wait / .55, 0, 1); } else toss = Math.max(0, toss - dt * 3.2);
+    if (next && wait < .55) held = next.kind;
+    toss = Math.max(toss - dt * 4.5, next ? clamp(1 - wait / .45, 0, 1) : 0, 0);
     const swing = toss < .4 ? -toss * .5 : lerp(-.2, 1, (toss - .4) / .6);
     const lift = lerp(1.05, 0, clamp(swing, 0, 1)) + (swing < 0 ? -swing : 0) * .8;       // 0 = brazos en alto
     ainhoa.arms.forEach((arm, i) => { const s = i ? 1 : -1; arm.rotation.set(-lift * 1.75 + (swing > .8 ? (swing - .8) * 2.2 : 0), 0, -s * lerp(.12, -.34, clamp(lift, 0, 1)) * -1); });
@@ -481,6 +485,7 @@ export async function createGame(canvas, {logoURL, onEvent = () => {}, level = 1
     start(random) { [...flying].forEach(f => { f.object.scale.setScalar(scales[f.kind]); remove(f); }); rules = createRules(random); mood = 'jugando'; goal = 0; hurt = cheer = 0; },
     idle() { mood = 'espera'; [...flying].forEach(remove); rules = null; goal = 0; },
     get rules() { return rules; },
+    vuelo: () => flying.map(f => f.id),   // para las pruebas
     dispose() {
       scene.traverse(node => { node.geometry?.dispose(); for (const material of [node.material].flat()) material?.dispose(); node.dispose?.(); });
       baked.dispose(); caustics.dispose(); mirror.dispose(); finish.dispose(); screen.dispose(); environment.dispose(); pmrem.dispose(); sun.shadow.map?.dispose();

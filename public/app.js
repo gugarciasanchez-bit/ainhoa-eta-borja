@@ -252,7 +252,7 @@ if(i===12){
 if(i===13){
   const stage=document.createElement('div');
   app.replaceChildren(stage);
-  import('/ramo.js?v=1').then(({renderRamo})=>{
+  import('/ramo.js?v=2').then(({renderRamo})=>{
     if(stage.isConnected) renderRamo(stage);
   }).catch(()=>{
     if(stage.isConnected) stage.textContent='No hemos podido abrir el juego.';
