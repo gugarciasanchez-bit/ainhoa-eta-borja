@@ -568,7 +568,21 @@
     ['¡Al suelo!', 'Lurrera!'],
     ['No hemos podido abrir el juego.', 'Ezin izan dugu jokoa ireki.'],
     ['El juego se ha parado. Vuelve a abrirlo desde Extras.', 'Jokoa gelditu egin da. Ireki berriro Extrak ataletik.'],
-    ['Este dispositivo no puede abrir el juego. Prueba desde otro móvil o con el navegador actualizado.', 'Gailu honek ezin du jokoa ireki. Saiatu beste mugikor batekin edo nabigatzailea eguneratuta.']
+    ['Este dispositivo no puede abrir el juego. Prueba desde otro móvil o con el navegador actualizado.', 'Gailu honek ezin du jokoa ireki. Saiatu beste mugikor batekin edo nabigatzailea eguneratuta.'],
+    ['Privacidad', 'Pribatutasuna'],
+    ['Esta web es de Ainhoa y Borja. Esto es lo que guardamos de ti:', 'Webgune hau Ainhoarena eta Borjarena da. Hau da zuri buruz gordetzen duguna:'],
+    ['Tu confirmación', 'Zure baieztapena'],
+    ['Nombre, teléfono, de dónde vienes, si necesitas autobús o alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.', 'Izena, telefonoa, nondik zatozen, autobusa edo ostatua behar duzun, alergiak edo dieta eta kontatu nahi diguzuna. Ezkontza antolatzeko baino ez dugu erabiltzen.'],
+    ['Tu mensaje y tu nombre, para leerlo la noche antes de la boda.', 'Zure mezua eta zure izena, ezkontzaren aurreko gauean irakurtzeko.'],
+    ['Las fotos que subas y el nombre que pongas. No se publican hasta que las revisamos. También guardamos un código creado a partir de tu conexión, para evitar abusos.', 'Igotzen dituzun argazkiak eta jartzen duzun izena. Ez dira argitaratzen guk berrikusi arte. Zure konexiotik sortutako kode bat ere gordetzen dugu, gehiegikeriak saihesteko.'],
+    ['Tu nombre, tu apodo y tu mejor puntuación. En la clasificación solo se ve el apodo.', 'Zure izena, ezizena eta puntuaziorik onena. Sailkapenean ezizena baino ez da ikusten.'],
+    ['Notificaciones', 'Jakinarazpenak'],
+    ['Si las activas, la dirección que tu navegador nos da para enviártelas. Puedes quitarlas en los ajustes del móvil.', 'Aktibatzen badituzu, zure nabigatzaileak haiek bidaltzeko ematen digun helbidea. Mugikorraren ezarpenetan ken ditzakezu.'],
+    ['Las fotos del Fotomatón y de Filtros no salen de tu móvil.', '«Fotomatoia» eta «Iragazkiak» ataletako argazkiak ez dira zure mugikorretik ateratzen.'],
+    ['Los datos se guardan en Cloudflare, donde está alojada la web, y las confirmaciones también en una hoja de cálculo de Google. No los usamos para publicidad.', 'Datuak Cloudflaren gordetzen dira, webgunea dagoen zerbitzuan, eta baieztapenak Googleko kalkulu-orri batean ere bai. Ez ditugu publizitaterako erabiltzen.'],
+    ['Usamos una cookie para recordar tu confirmación en este dispositivo. El mapa de Lugar es de Google y puede usar las suyas.', 'Cookie bat erabiltzen dugu zure baieztapena gailu honetan gogoratzeko. «Lekua» ataleko mapa Googlerena da, eta bereak erabil ditzake.'],
+    ['Si quieres ver, corregir o borrar tus datos, escríbenos:', 'Zure datuak ikusi, zuzendu edo ezabatu nahi badituzu, idatzi guri:'],
+    ['Los borraremos antes del 19 de junio de 2028, salvo las fotos y los mensajes de la cápsula, que nos quedamos de recuerdo.', '2028ko ekainaren 19a baino lehen ezabatuko ditugu, argazkiak eta kapsulako mezuak izan ezik; horiek oroigarri gisa gordeko ditugu.']
   ]);
 
   const spanish = new Map(Array.from(translations, ([es, eu]) => [eu, es]));

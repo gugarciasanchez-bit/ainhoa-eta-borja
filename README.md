@@ -33,6 +33,11 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Se muestran de enero a julio (`shownMonths`).
 - Cada texto nuevo lleva su traducción en `public/language.js`.
 
+## Privacidad
+- `public/privacidad.js`: ventana con el texto de privacidad, que se abre desde un enlace pequeño al final de Contacto y de Confirmar.
+- Cuenta lo que guarda `_worker.js`. Si se recoge algo nuevo, hay que añadirlo ahí (y en `language.js`). El ramo sale solo al publicarlo;
+  el quiz (nombre y puntuación) hay que añadirlo cuando se publique.
+
 ## Extras y avisos
 
 - `public/avisos.js`: lista `proximamente` con las secciones que aún no están publicadas

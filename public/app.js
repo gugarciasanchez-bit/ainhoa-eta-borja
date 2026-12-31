@@ -191,6 +191,7 @@ if(i===6){
       <p>Y si quieres prepararnos una sorpresa sin que nos enteremos…</p>
       <a class="contact-planner" href="mailto:naiara.eneventos@outlook.es">Contactar con la Coordinadora de Boda</a>
     </div>
+    ${privacyLink}
     ${weddingContacts.map((person, index) => `
       <dialog class="contact-dialog" id="contact-${index}" aria-labelledby="contact-name-${index}">
         <form method="dialog">
@@ -320,6 +321,14 @@ function attendanceChoices(name, question, undecided = false) {
   </div></fieldset>`;
 }
 
+// Enlace discreto al texto de privacidad (privacidad.js).
+const privacyLink = '<p class="privacy-link"><a href="#privacidad" role="button" data-privacy>Privacidad</a></p>';
+document.addEventListener('click', event => {
+  if (!event.target.closest('[data-privacy]')) return;
+  event.preventDefault();
+  import('/privacidad.js?v=1').then(({openPrivacy}) => openPrivacy()).catch(() => {});
+});
+
 const attendanceForm = `
   <section id="rsvp-summary" class="rsvp-card rsvp-summary" hidden>
     <h2>Mi asistencia</h2>
@@ -376,6 +385,7 @@ const attendanceForm = `
           <button type="button" value="overwrite">Sobrescribir con estos datos</button>
         </dialog>
         <p id="rsvp-status" role="status"></p>
+        ${privacyLink}
       </div>
     </div>
   </form>
