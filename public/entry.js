@@ -105,7 +105,7 @@ if (!isMobile || isInstalled || previewMode || window.modo.activo) {
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=168';
+  appScript.src = '/app.js?v=169';
   document.body.append(appScript);
 } else {
   showInstallVideo();
@@ -139,8 +139,12 @@ if (!isMobile || isInstalled || previewMode || window.modo.activo) {
 
 if (isMobile) {
   const orientation = window.screen.orientation;
-  if (isInstalled && orientation?.lock) {
-    orientation.lock('portrait-primary').catch(() => {});
+  // Toda la app va en vertical, menos la carrera, que se juega en apaisado.
+  const inRace = () => location.pathname.replace(/\/$/, '') === '/carrera';
+  function lockOrientation() {
+    if (isInstalled && orientation?.lock) {
+      orientation.lock(inRace() ? 'landscape' : 'portrait-primary').catch(() => {});
+    }
   }
 
   const landscape = matchMedia('(orientation: landscape)');
@@ -160,10 +164,11 @@ if (isMobile) {
       : typeof window.orientation === 'number'
         ? Math.abs(window.orientation) === 90
         : landscape.matches;
-    if (sideways && !notice.open) {
+    const blocked = sideways && !inRace();
+    if (blocked && !notice.open) {
       message.textContent = 'Pon el móvil en vertical para continuar.';
       notice.showModal();
-    } else if (!sideways && notice.open) {
+    } else if (!blocked && notice.open) {
       notice.close();
     }
   }
@@ -172,5 +177,11 @@ if (isMobile) {
   window.addEventListener('orientationchange', updateOrientation);
   window.addEventListener('pageshow', updateOrientation);
   landscape.addEventListener('change', updateOrientation);
+  // app.js avisa al cambiar de página sin recargar.
+  window.addEventListener('ab-pagina', () => {
+    lockOrientation();
+    updateOrientation();
+  });
+  lockOrientation();
   updateOrientation();
 }
