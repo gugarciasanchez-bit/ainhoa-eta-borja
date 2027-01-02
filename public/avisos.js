@@ -31,7 +31,9 @@ export function setupNotifyButton(button, status, topic, doneText = 'Te avisarem
   };
   if (!supported()) {
     button.hidden = true;
-    status.textContent = 'Este navegador no permite notificaciones. En el móvil, abre la invitación desde el icono AB de tu pantalla de inicio.';
+    status.textContent = /AinhoaBorjaApp\//.test(navigator.userAgent)
+      ? 'Esta versión de la app no recibe notificaciones. Las novedades estarán siempre aquí.'
+      : 'Este navegador no permite notificaciones. En el móvil, abre la invitación desde el icono AB de tu pantalla de inicio.';
     return;
   }
   if (Notification.permission === 'denied') {

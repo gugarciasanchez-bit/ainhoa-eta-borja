@@ -23,6 +23,15 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Si cambia la duración de algún paso en `escena.js`, hay que actualizar los tiempos de `installVideos`
   en `public/entry.js`, y al regenerarlos subir el `?v=` de los vídeos en ese mismo archivo.
 
+## App de Android (APK)
+- `herramientas/apk`: la web a pantalla completa, para quien no pueda instalarla desde Chrome. No depende de Chrome.
+  Carga la web real: los cambios de `public/` llegan solos y no hace falta otra APK, salvo que se toque esa carpeta.
+- `public/entry.js` la reconoce por `AinhoaBorjaApp` en el nombre del navegador, y `public/app-android.js` le pide lo que
+  una página no puede hacer ahí dentro: guardar y compartir fotos y añadir la boda al calendario.
+- No recibe los avisos de `/admin` › Avisos: Android no permite notificaciones web fuera de un navegador.
+- Se genera con `CLAVE=… CLAVE_PASS=… ./generar.sh` (al principio del archivo están los paquetes que necesita).
+  La clave de firma no está en este repositorio. Sin esa misma clave no se puede actualizar la app ya instalada.
+
 ## Páginas ocultas y modo administrador
 - `public/modo.js`: la lista `ocultas` son las páginas que los invitados no ven (Historia, Calendario y La carrera). Están ocultas, no borradas:
   su dirección lleva a Inicio o a Extras y no salen en los avisos. Para publicar una, quitarla de la lista y subir las versiones.

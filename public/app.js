@@ -23,7 +23,7 @@ if(i===3){
   setupVenueBackdrop();
   setupVenuePhotos();
   const busNotify = app.querySelector('.bus-notify');
-  import('/avisos.js?v=2').then(({setupNotifyButton})=>{
+  import('/avisos.js?v=3').then(({setupNotifyButton})=>{
     if (busNotify.isConnected) setupNotifyButton(busNotify.querySelector('[data-notify]'), busNotify.querySelector('[role=status]'), 'autobus', 'Te avisaremos cuando estén disponibles.');
   }).catch(()=>{});
 }
@@ -217,7 +217,7 @@ if(i===5 || i===8 || i===9 || i===11){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery', 11:'capsule'}[i];
-  import('/extras.js?v=38').then(({renderExtras})=>{
+  import('/extras.js?v=39').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -1015,7 +1015,7 @@ function enhanceScene(revealOnScroll = true) {
     });
   }
   let h=app.querySelector('.hero-content h1');if(h)h.setAttribute('aria-label','Ainhoa y Borja');if(h)h.querySelectorAll(':scope > span').forEach((el,j)=>{el.innerHTML=[...el.textContent].map((c,k)=>`<span class="title-letter" aria-hidden="true" style="--letter-delay:${150+j*150+k*50}ms">${c}</span>`).join('')});app.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{let panel=app.querySelector('.programme,.split');if(panel&&!reducedMotion.matches)panel.animate([{opacity:.4,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:400,easing:'cubic-bezier(.2,.7,.2,1)'})}));}
-const inviteToNotify = () => import('/avisos.js?v=2').then(module => module.inviteToNotify()).catch(() => {});
+const inviteToNotify = () => import('/avisos.js?v=3').then(module => module.inviteToNotify()).catch(() => {});
 // One opening sequence per tab. Its overlay never blocks navigation.
 if (!reducedMotion.matches) {
   const intro = document.createElement('div');

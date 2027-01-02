@@ -3,7 +3,9 @@ const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' &
 const android = /Android/i.test(ua);
 const standalone = matchMedia('(display-mode: standalone)');
 const isMobile = ios || android;
-const isInstalled = standalone.matches || (ios && navigator.standalone === true);
+// La app de Android (herramientas/apk) se presenta con este nombre.
+const androidApp = /AinhoaBorjaApp\//.test(ua);
+const isInstalled = standalone.matches || (ios && navigator.standalone === true) || androidApp;
 
 if (isMobile && isInstalled) {
   function blockPinch(event) {
@@ -104,8 +106,13 @@ if (!isMobile || isInstalled || previewMode || window.modo.activo) {
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
+  if (androidApp) {
+    const bridge = document.createElement('script');
+    bridge.src = '/app-android.js?v=1';
+    document.body.append(bridge);
+  }
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=169';
+  appScript.src = '/app.js?v=170';
   document.body.append(appScript);
 } else {
   showInstallVideo();
