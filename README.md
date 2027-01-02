@@ -24,7 +24,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   en `public/entry.js`, y al regenerarlos subir el `?v=` de los vídeos en ese mismo archivo.
 
 ## Páginas ocultas y modo administrador
-- `public/modo.js`: la lista `ocultas` son las páginas que los invitados no ven (Historia y Calendario). Están ocultas, no borradas:
+- `public/modo.js`: la lista `ocultas` son las páginas que los invitados no ven (Historia, Calendario y La carrera). Están ocultas, no borradas:
   su dirección lleva a Inicio o a Extras y no salen en los avisos. Para publicar una, quitarla de la lista y subir las versiones.
 - El modo administrador enseña la app entera en ese dispositivo: las `ocultas` y las que están en `proximamente`. Se activa en `/admin` › Resumen
   («Ver la app completa»). A `/admin` se llega desde la app con cinco toques seguidos en el logotipo.
@@ -47,7 +47,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   y las tres páginas lo recuerdan.
 - La primera vez que se abre la app instalada, una ventana invita a activar las notificaciones
   (`inviteToNotify` en `public/avisos.js`). Sale una sola vez por dispositivo y no aparece en el navegador.
-- `public/extras.js`: menú de Extras (Fotomatón, Filtros, ¿Cuánto nos conoces?, Galería, Cápsula del tiempo).
+- `public/extras.js`: menú de Extras (Fotomatón, Filtros, ¿Cuánto nos conoces?, Galería, La carrera, Cápsula del tiempo).
 - Lugar (`app.js`): bajo «El autobús» está el botón de avisos para los horarios.
 - Desde `/admin` › Avisos se ve cuántos esperan cada cosa y se envía el aviso.
 - Las claves de los avisos se crearon con la Action «Configurar notificaciones» y están en
@@ -78,6 +78,16 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La lista se guarda 20 segundos en la caché de Cloudflare.
 - Vista previa mientras está sin publicar: el modo administrador o `/galeria?vista-previa`.
 - Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
+
+## La carrera
+- `public/carrera.js` (`/carrera`, en Extras): pantallas, controles y mejor tiempo, que se guarda solo en el móvil. Oculta a los invitados (`public/modo.js`).
+- El juego en 3D está en `herramientas/carrera-3d` (Three.js, licencia MIT). Se genera con `npm install && npm run generar`, que crea
+  `public/carrera-3d.js`; después hay que subir su `?v=` en `carrera.js` y el de `carrera.js` en `app.js`.
+  - `datos.js`: el recorrido real, con sus curvas, edificios, arbolado y montes. Sale de Overture Maps / OpenStreetMap (licencia ODbL: no quitar
+    la mención de la pantalla de inicio) y del relieve de Terrain Tiles. Se rehace con `descargar.py`, `ruta.py` y `datos.py`.
+    Los tramos y cuánto se acorta cada uno están en `Z` (`datos.py`); la A-8 es la que más se acorta.
+  - `pista.js`: posición y terreno. `mundo.js`: paisaje y monumentos. `caserio.js`, `personas.js` y `coches.js`: los modelos.
+  - `reglas.js`: conducción, rivales, tráfico y turbo. `escena.js`: cámara, luz y fotogramas. Si el móvil va lento, baja la resolución solo.
 
 ## Cápsula del tiempo
 - `public/capsula.js`: cada invitado deja un mensaje privado de hasta 1.500 caracteres. Hace falta haber rellenado
