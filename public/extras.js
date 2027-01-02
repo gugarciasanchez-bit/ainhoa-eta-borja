@@ -21,6 +21,8 @@ const apps = [
     icon: '<path d="M7 6h18v16H14l-7 5z"/><path d="M13 11a3 3 0 0 1 6 0c0 2-3 2.5-3 4m0 3h.01"/>'},
   {href: '/galeria', label: 'Galería', className: 'extras-app-gallery', topic: 'galeria',
     icon: '<rect x="5" y="7" width="22" height="18" rx="2"/><circle cx="12" cy="13" r="2"/><path d="m5 22 7-6 5 4 4-3 6 5"/>'},
+  {href: '/carrera', label: 'La carrera', className: 'extras-app-carrera',
+    icon: '<path d="M4 20.500v-3.500l3.500-1.500L11 10h9l4.500 5.500 3.500 1.200v3.800h-2.500M12.500 20.500h7M6.500 20.500H4"/><circle cx="9.500" cy="21" r="3"/><circle cx="22.500" cy="21" r="3"/><path d="M8 15.500h16M15.500 10v5.500"/>'},
   {href: '/capsula', label: 'Cápsula del tiempo', className: 'extras-app-capsule',
     icon: '<path d="M8 4h16M8 28h16M10 4v4c0 4 6 5 6 8s-6 4-6 8v4M22 4v4c0 4-6 5-6 8s6 4 6 8v4"/>'},
 ];
