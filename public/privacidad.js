@@ -5,8 +5,6 @@ const datos = [
   ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o que te busquemos alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
   ['Cápsula del tiempo', 'Tu mensaje y tu nombre, para leerlo la noche antes de la boda.'],
   ['Galería', 'Las fotos que subas y el nombre que pongas. No se publican hasta que las revisamos. También guardamos un código creado a partir de tu conexión, para evitar abusos.'],
-  // El ramo está oculto a los invitados (modo.js): su línea sale sola cuando se publique.
-  ...(window.modo.visible('/ramo') ? [['El ramo', 'Tu nombre, tu apodo y tu mejor puntuación. En la clasificación solo se ve el apodo.']] : []),
   ['Notificaciones', 'Si las activas, la dirección que tu navegador nos da para enviártelas. Puedes quitarlas en los ajustes del móvil.'],
 ];
 
