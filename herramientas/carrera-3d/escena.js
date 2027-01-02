@@ -1,5 +1,5 @@
 // La carrera de Basauri a Pagaigoikoa (Three.js, licencia MIT). Aquí se junta todo; los botones y los textos están en public/carrera.js.
-import {ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, FogExp2, Group, HemisphereLight, InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, PointsMaterial, Scene, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector3, WebGLRenderer} from 'three';
+import {AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, FogExp2, Group, HemisphereLight, InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, PointsMaterial, Scene, SRGBColorSpace, SphereGeometry, Vector3, WebGLRenderer} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {at, datos, FINISH, LENGTH, zoneAt, zones} from './pista.js';
 import {buildWorld} from './mundo.js';
@@ -8,9 +8,12 @@ import {buildCouple} from './personas.js';
 import {buildFarmhouse} from './caserio.js';
 import {createRules, a8, START, TRAFFIC} from './reglas.js';
 import {createSound} from './sonido.js';
-import {canvas as draw, rand, setAnisotropy} from './texturas.js';
+import {createFinish, LEVELS} from './luz.js';
+import {pickupModels} from './recogidas.js';
+import {blob, canvas as draw, rand, setAnisotropy} from './texturas.js';
 const {lerp, clamp, damp} = MathUtils;
 export {FINISH, START, zones};
+export {score, VALUES} from './reglas.js';
 // Trazado en miniatura para el mapa de la pantalla (0 a 1)
 export function outline() { const x = datos.x.filter((_, i) => i % 12 === 0), y = datos.y.filter((_, i) => i % 12 === 0), x0 = Math.min(...x), y1 = Math.max(...y), k = Math.max(...x) - x0; return {points: x.map((v, i) => [(v - x0) / k, (y1 - y[i]) / k]), height: (y1 - Math.min(...y)) / k, where: s => { const q = at(s); return [(q.x - x0) / k, (y1 + q.z) / k]; }}; }
 
@@ -18,24 +21,30 @@ export function outline() { const x = datos.x.filter((_, i) => i % 12 === 0), y 
 function bake(car) { car.updateMatrixWorld(true); const pool = new Map(); car.traverse(o => { if (!o.isMesh || o.material.map) return; let g = o.geometry.clone(); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); g.applyMatrix4(o.matrixWorld); if (o.matrixWorld.determinant() < 0) { const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 9) for (const a of [p, n]) for (let k = 0; k < 3; k++) [a[i + k], a[i + 3 + k]] = [a[i + 3 + k], a[i + k]]; } (pool.get(o.material) ?? pool.set(o.material, []).get(o.material)).push(g); }); const out = new Group(); for (const [m, list] of pool) { const mesh = new Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
 
 export async function createGame(canvas, {onEvent = () => {}, calm = false, quality = 1} = {}) {
-  const renderer = new WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
-  renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = .8; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFSoftShadowMap;
+  const renderer = new WebGLRenderer({canvas, antialias: false, powerPreference: 'high-performance'});
+  renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
+  const finish = createFinish(renderer), weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
   setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const scene = new Scene(), camera = new PerspectiveCamera(64, 1, .3, 1600); scene.fog = new FogExp2('#c3d8e0', .0021);
-  const small = Math.min(screen.width, screen.height) < 800, FAR = small ? 560 : 760;
+  const small = Math.min(screen.width, screen.height) < 800, FAR = small ? 560 : 760; let level = quality < 1 ? Math.round(quality * 3) : small ? weak ? 1 : 2 : 3;
   const pause = () => new Promise(r => setTimeout(r));
   await pause();
   const world = buildWorld(scene, {density: small ? .8 : 1.15}); await pause();
-  const sun = new DirectionalLight('#fff', 3), hemi = new HemisphereLight('#cfe2ee', '#6e7350', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : 2048); Object.assign(sun.shadow.camera, {left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 260}); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06; scene.add(sun, sun.target, hemi);
+  // Sol cálido con sombra, cielo por arriba y suelo por abajo, y un contraluz frío que recorta las siluetas
+  const sun = new DirectionalLight('#fff', 3), hemi = new HemisphereLight('#cfe2ee', '#8d7f55', 1), rim = new DirectionalLight('#a8cdff', .8); sun.castShadow = true; sun.shadow.mapSize.setScalar(LEVELS[level].shadow); Object.assign(sun.shadow.camera, {left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 260}); sun.shadow.bias = -.0005; sun.shadow.normalBias = .07; sun.shadow.radius = LEVELS[level].soft; scene.add(sun, sun.target, hemi, rim, rim.target);
   // Reflejos del cielo en la pintura, para tres momentos de la tarde
-  const pmrem = new PMREMGenerator(renderer), env = [0, zones.find(z => z.id === 'autzagane').start, FINISH].map(s => { const q = at(s); camera.position.set(q.x, q.y + 30, q.z); world.update(s, camera, 0); const t = pmrem.fromScene(scene, .02, 1, 1500).texture; return [s, t]; }); pmrem.dispose(); await pause();
+  const pmrem = new PMREMGenerator(renderer), env = [0, zones.find(z => z.id === 'subida').start, FINISH].map(s => { const q = at(s); camera.position.set(q.x, q.y + 30, q.z); world.update(s, camera, 0); const t = pmrem.fromScene(scene, .02, 1, 1500).texture; return [s, t]; }); pmrem.dispose(); await pause();
 
-  /* ---------- Coches, alianzas y meta ---------- */
+  /* ---------- Coches, recogidas y meta ---------- */
   let mine = null, kind = '', color = '';
   function choose(k, c) { if (k === kind && c === color) return; if (mine) { scene.remove(mine.car); } kind = k; color = c; mine = buildCar(k, c); scene.add(mine.car); }
   const rivalSet = [['clasico', '#d8a24a'], ['furgoneta', '#a4323c'], ['clasico', '#e9e2d0'], ['deportivo', '#34506b'], ['furgoneta', '#5f8a78']].map(([k, c]) => { const g = new Group(); g.add(bake(buildCar(k, c, {plate: false}).car)); scene.add(g); return g; });
   const traffic = buildTraffic(TRAFFIC + 12, rand(5)); scene.add(traffic.group);
-  const ringGeo = mergeGeometries([new TorusGeometry(.5, .075, 10, 30).translate(-.22, 0, 0), new TorusGeometry(.5, .075, 10, 30).rotateY(.5).translate(.3, .1, 0)]), ringMat = new MeshStandardMaterial({color: '#ffcf5e', metalness: 1, roughness: .16, emissive: '#f0a51e', emissiveIntensity: .65}), rings = new InstancedMesh(ringGeo, ringMat, 400); rings.frustumCulled = false; rings.castShadow = true; scene.add(rings);
+  // Pañuelos de fiestas y corazones
+  const pickups = pickupModels().map(({geometry, material}) => { const m = new InstancedMesh(geometry, material, 90); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+  // Sombras de contacto de los coches y de lo que se recoge
+  const shade = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({map: blob(), color: '#05070c', transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false}), 160); shade.frustumCulled = false; shade.renderOrder = 1; scene.add(shade); let shades = 0;
+  const shadow = (x, y, z, angle, pitch, w, d) => { if (shades >= 160) return; o.position.set(x, y + .035, z); o.rotation.set(-pitch, angle, 0, 'YXZ'); o.scale.set(w, 1, d); o.updateMatrix(); shade.setMatrixAt(shades++, o.matrix); };
   const end = at(FINISH), frame = (object, s, l = 0, turn = 0) => { const q = at(s, l); object.position.set(q.x, q.y, q.z); object.rotation.y = q.angle + turn; scene.add(object); return object; };
   const couple = buildCouple(); couple.all.scale.setScalar(1.12); frame(couple.all, FINISH + 27, 0, Math.PI); const house = frame(buildFarmhouse(), FINISH + 52, 0, Math.PI);
   { // Arco de meta con flores
@@ -53,18 +62,20 @@ export async function createGame(canvas, {onEvent = () => {}, calm = false, qual
   const DUST = 90, dustPos = new Float32Array(DUST * 3).fill(-999), dustGeo = new BufferGeometry().setAttribute('position', new BufferAttribute(dustPos, 3)), dustMat = new PointsMaterial({size: .5, color: '#e9dcc0', transparent: true, opacity: .5, depthWrite: false, map: draw(64, 64, g => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, '#fff'); f.addColorStop(1, '#fff0'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }, {repeat: false})}), dust = new Points(dustGeo, dustMat); dust.frustumCulled = false; scene.add(dust); let dustAt = 0; const dustV = Array.from({length: DUST}, () => new Vector3());
 
   const sound = createSound(), p = {}, q = {}, o = new Object3D(), look = new Vector3(), eye = new Vector3(), input = {steer: 0, turbo: false};
+  const smooth = k => k * k * (3 - 2 * k), cave = new Color('#a3927a'), softSky = new Color('#fff3e4'), lampTone = new Color('#ffe9c9');
   let rules = null, mode = 'menu', clock = 0, arrived = 0, shake = 0, fov = 64, ratio = 1, width = 1, height = 1, slow = 0, frames = 0, settle = 0, acc = 0, envNow = null, lastBoost = false;
-  const emit = e => { if (e.type === 'cuenta') sound.play(e.n ? 'cuenta' : 'ya'); else sound.play(e.type); if (e.type === 'golpe') shake = .32; if (e.type === 'meta') { arrived = clock; conf.visible = true; bits.forEach(b => { at(FINISH + 4 + Math.random() * 34, (Math.random() * 2 - 1) * 10, q); b.p.set(q.x, q.y + 7 + Math.random() * 9, q.z); b.v.set(Math.random() - .5, -1 - Math.random(), Math.random() - .5); }); } onEvent(e); };
-  function resize() { width = canvas.clientWidth || 1; height = canvas.clientHeight || 1; const px = Math.min(devicePixelRatio || 1, 2), cap = Math.sqrt((small ? 1.5e6 : 2.6e6) / (width * height)); renderer.setPixelRatio(Math.min(px, cap) * ratio); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); }
-  function pose(body, s, l, psi, slide, lift = 0) { at(s, l, p); body.position.set(p.x, p.y + .03 + lift, p.z); body.rotation.set(-p.pitch, p.angle + psi, 0, 'YXZ'); body.userData.slide = slide; }
+  const emit = e => { if (e.type === 'cuenta') sound.play(e.n ? 'cuenta' : 'ya'); else sound.play(e.type === 'recoge' && e.kind ? 'corazon' : e.type); if (e.type === 'golpe') shake = .32; if (e.type === 'meta') { arrived = clock; conf.visible = true; bits.forEach(b => { at(FINISH + 4 + Math.random() * 34, (Math.random() * 2 - 1) * 10, q); b.p.set(q.x, q.y + 7 + Math.random() * 9, q.z); b.v.set(Math.random() - .5, -1 - Math.random(), Math.random() - .5); }); } onEvent(e); };
+  function resize() { width = canvas.clientWidth || 1; height = canvas.clientHeight || 1; const px = Math.min(devicePixelRatio || 1, 2), cap = Math.sqrt((small ? 1.5e6 : 2.6e6) / (width * height)); const k = Math.min(px, cap) * ratio; renderer.setPixelRatio(k); renderer.setSize(width, height, false); finish.size(width * k, height * k, level); camera.aspect = width / height; camera.updateProjectionMatrix(); }
+  function pose(body, s, l, psi, slide, lift = 0) { at(s, l, p); body.position.set(p.x, p.y + .03 + lift, p.z); body.rotation.set(-p.pitch, p.angle + psi, 0, 'YXZ'); body.userData.slide = slide; const wide = body.userData.wide ??= 2.5; shadow(p.x, p.y + (lift ? 0 : .01), p.z, p.angle + psi, p.pitch, wide, 5.2); }
   function paint(dt) {
+    shades = 0;
     const me = rules?.me ?? {s: START, l: 0, v: 0, psi: 0, slide: 0, steer: 0}, t = clock;
     pose(mine.car, me.s, me.l, me.psi * 1.15 - me.slide * .55, me.slide);
     mine.shell.rotation.z = damp(mine.shell.rotation.z, clamp(me.slide * .17 + me.steer * .03, -.09, .09), 8, dt); mine.shell.position.y = Math.sin(t * 31) * .004 * Math.min(1, me.v / 12) + (me.off ? Math.sin(t * 47) * .035 : 0); for (const w of mine.wheels) { w.spin.rotation.x += me.v / mine.radius * dt; if (w.front) w.pivot.rotation.y = damp(w.pivot.rotation.y, me.steer * .32, 10, dt); }
     rivalSet.forEach((g, i) => { const r = rules?.rivals[i] ?? {s: START + 7 + Math.floor(i / 2) * 7 + (i % 2) * 3, l: i % 2 ? 2.6 : -2.6, psi: 0, slide: 0}; g.visible = Math.abs(r.s - me.s) < 420; if (g.visible) pose(g, r.s, r.l, r.psi * 1.1 - r.slide * .5, 0); });
     const onway = me.s > a8.start - 500 && me.s < a8.end + 200; traffic.group.visible = onway;
-    if (onway) { for (let i = 0; i < TRAFFIC; i++) { const c = rules.traffic[i]; at(c.s, c.l, p); traffic.set(i, p.x, p.y + .03, p.z, p.angle, p.pitch); } const span = a8.end - a8.start - 60; for (let i = 0; i < 12; i++) { const s = a8.end - 30 - ((i * span / 12 + t * (31 + i % 3)) % span); at(s, 0, p); const l = p.half + 1 + [2.4, 5.8, 9][i % 3]; at(s, l, p); traffic.set(TRAFFIC + i, p.x, p.y + .03, p.z, p.angle + Math.PI, -p.pitch); } traffic.flush(); }
-    let n = 0; if (rules) for (const g of rules.rings) { if (g.taken && rules.time - g.taken > .35 || g.s < me.s - 20 || g.s > me.s + 330) continue; const k = g.taken ? (rules.time - g.taken) / .35 : 0; at(g.s, g.l, p); o.position.set(p.x, p.y + 1 + Math.sin(t * 3 + g.s) * .1 + k * 2, p.z); o.rotation.set(0, t * 2.4 + g.s * .2, 0); o.scale.setScalar((1 - k) * 1.05); o.updateMatrix(); rings.setMatrixAt(n++, o.matrix); } rings.count = n; rings.instanceMatrix.needsUpdate = true;
+    if (onway) { for (let i = 0; i < TRAFFIC; i++) { const c = rules.traffic[i]; at(c.s, c.l, p); traffic.set(i, p.x, p.y + .03, p.z, p.angle, p.pitch); if (Math.abs(c.s - me.s) < 180) shadow(p.x, p.y + .01, p.z, p.angle, p.pitch, 2.6, 5.6); } const span = a8.end - a8.start - 60; for (let i = 0; i < 12; i++) { const s = a8.end - 30 - ((i * span / 12 + t * (31 + i % 3)) % span); at(s, 0, p); const l = p.half + 1 + [2.4, 5.8, 9][i % 3]; at(s, l, p); traffic.set(TRAFFIC + i, p.x, p.y + .03, p.z, p.angle + Math.PI, -p.pitch); if (Math.abs(s - me.s) < 180) shadow(p.x, p.y + .02, p.z, p.angle, p.pitch, 2.6, 5.6); } traffic.flush(); }
+    const n = [0, 0]; if (rules) for (const g of rules.items) { if (g.taken && rules.time - g.taken > .35 || g.s < me.s - 20 || g.s > me.s + 330 || n[g.kind] >= 90) continue; const k = g.taken ? (rules.time - g.taken) / .35 : 0; at(g.s, g.l, p); if (!k && g.s < me.s + 110) shadow(p.x, p.y, p.z, 0, p.pitch, 1.1, 1.1); o.position.set(p.x, p.y + (g.kind ? 1.25 : 1.1) + Math.sin(t * 3 + g.s) * .1 + k * 2, p.z); o.rotation.set(0, g.kind ? t * 2.2 + g.s : p.angle + Math.PI + Math.sin(t * 2.4 + g.s * .3) * .55, 0); o.scale.setScalar((1 - k) * (g.kind ? 1.15 : 1.25)); o.updateMatrix(); pickups[g.kind].setMatrixAt(n[g.kind]++, o.matrix); } pickups.forEach((m, i) => { m.count = n[i]; m.instanceMatrix.needsUpdate = true; });
     flame.visible = !!me.boosting; if (me.boosting) { flame.position.copy(mine.car.position); flame.rotation.copy(mine.car.rotation); flame.translateZ(mine.rear); flame.scale.set(1, 1, .7 + Math.random() * .7); }
     if (me.boosting && !lastBoost) sound.play('turbo'); lastBoost = !!me.boosting;
     // Polvo
@@ -72,16 +83,19 @@ export async function createGame(canvas, {onEvent = () => {}, calm = false, qual
     // Cámara
     const tall = height > width; shake = Math.max(0, shake - dt);
     if (mode === 'menu') { const a = Math.sin(t * .16) * .14 + 2.5, c = mine.car.position, d = tall ? 8.6 : 7; at(START, 0, p); eye.set(c.x + Math.sin(p.angle + a) * d, c.y + 2.1, c.z + Math.cos(p.angle + a) * d); look.set(c.x, c.y + (tall ? -.5 : 1.3), c.z); if (!tall) { look.x += Math.cos(p.angle + a) * 2.2; look.z -= Math.sin(p.angle + a) * 2.2; } camera.position.copy(eye); camera.lookAt(look); fov = tall ? 58 : 46; settle = 0; }
-    else if (rules?.state === 'llegada') { const k = clamp((clock - arrived - .7) / 3.4, 0, 1), e = k * k * (3 - 2 * k), sway = Math.sin((clock - arrived) * .22) * 2; at(lerp(me.s - 7, FINISH + 15.5, e), lerp(me.l, 2.2 + sway, e), q); eye.set(q.x, q.y + lerp(2.7, 1.75, e), q.z); at(FINISH + 27, tall ? 0 : -2.6, q); look.set(q.x, q.y + lerp(1.3, tall ? 1.0 : 1.55, e), q.z); camera.position.lerp(eye, 1 - Math.exp(-5 * dt)); camera.lookAt(look); fov = damp(fov, tall ? 54 : 42, 2, dt); }
+    else if (rules?.state === 'llegada') { const k = clamp((clock - arrived - .7) / 3.4, 0, 1), e = k * k * (3 - 2 * k), sway = Math.sin((clock - arrived) * .22) * 2; at(lerp(me.s - 7, FINISH + (tall ? 20.6 : 20.2), e), lerp(me.l, .5 + sway * .55, e), q); eye.set(q.x, q.y + lerp(2.7, 1.55, e), q.z); at(FINISH + 27, tall ? -.3 : -1.75, q); look.set(q.x, q.y + lerp(1.3, tall ? -.55 : 1.15, e), q.z); camera.position.lerp(eye, 1 - Math.exp(-5 * dt)); camera.lookAt(look); fov = damp(fov, tall ? 54 : 42, 2, dt); }
     else { at(me.s - (tall ? 7.6 : 6.6), me.l * .9, q); eye.set(q.x, q.y + (tall ? 3.1 : 2.55), q.z); at(me.s + 10, me.l * .72, q); look.set(q.x, q.y + 1.1, q.z); if (!settle) { camera.position.copy(eye); settle = 1; } camera.position.lerp(eye, 1 - Math.exp(-14 * dt)); if (shake && !calm) camera.position.y += Math.sin(shake * 90) * shake * .35; camera.lookAt(look); if (!calm) camera.rotateZ(clamp(-me.slide * .1, -.035, .035)); fov = damp(fov, (tall ? 68 : 58) + Math.min(13, me.v * .2) * (calm ? .4 : 1) + (me.boosting && !calm ? 7 : 0), 4, dt); }
     camera.fov = fov; camera.updateProjectionMatrix();
     // Luz según el tramo
-    world.update(me.s, camera, FAR); const st = world.state; scene.fog.color.copy(st.mood.low).lerp(st.mood.haze, .6); scene.background = null; sun.color.copy(st.light); sun.intensity = st.power; hemi.intensity = st.ambient; hemi.color.copy(st.mood.low); at(me.s + 20, 0, q); const grid = 104 / sun.shadow.mapSize.x * 4; sun.target.position.set(Math.round(q.x / grid) * grid, q.y, Math.round(q.z / grid) * grid); sun.position.copy(sun.target.position).addScaledVector(st.mood.sun, 130);
-    const e = env.reduce((a, b) => Math.abs(b[0] - me.s) < Math.abs(a[0] - me.s) ? b : a)[1]; if (e !== envNow) { scene.environment = envNow = e; scene.environmentIntensity = .42; }
-    const near = me.s > FINISH - 700; couple.all.visible = house.visible = near; if (near) couple.tick(t); world.crowd.tick(calm ? 0 : t);
+    world.update(me.s, camera, FAR); const st = world.state, tunnel = zones.find(z => z.id === 'tunel'), eyeS = me.s - 6, dark = smooth(clamp(Math.min(eyeS - tunnel.start + 6, tunnel.end - eyeS) / 26, 0, 1)), open = 1 - dark; scene.fog.color.copy(st.mood.low).lerp(st.mood.haze, .6).lerp(cave, dark * .85); scene.background = null; sun.color.copy(st.light); sun.intensity = st.power; hemi.intensity = lerp(st.ambient, 3.1, dark); hemi.color.copy(st.mood.low).lerp(softSky, .62).lerp(lampTone, dark); hemi.groundColor.set('#8d7f55').lerp(lampTone, dark * .8); at(me.s + 20, 0, q); const grid = 104 / sun.shadow.mapSize.x * 4; sun.target.position.set(Math.round(q.x / grid) * grid, q.y, Math.round(q.z / grid) * grid); sun.position.copy(sun.target.position).addScaledVector(st.mood.sun, 130);
+    rim.target.position.copy(sun.target.position); rim.position.copy(rim.target.position).addScaledVector(st.mood.sun, -60); rim.position.y = q.y + 34; rim.intensity = .9 * open;
+    finish.look.sun.value.copy(st.mood.sun); finish.look.warm.value.copy(st.mood.glow); finish.look.inside.value = dark; finish.look.exposure.value = lerp(1.5, 1.6, dark);
+    const e = env.reduce((a, b) => Math.abs(b[0] - me.s) < Math.abs(a[0] - me.s) ? b : a)[1]; if (e !== envNow) scene.environment = envNow = e; scene.environmentIntensity = lerp(.5, .16, dark);
+    shade.count = shades; shade.instanceMatrix.needsUpdate = true;
+    const near = me.s > FINISH - 700; couple.all.visible = house.visible = near; if (near) couple.tick(t, rules?.state === 'llegada' ? clock - arrived : -1); world.crowd.tick(calm ? 0 : t, camera.position);
     if (conf.visible) { bits.forEach((b, i) => { b.p.addScaledVector(b.v, dt); b.p.x += Math.sin(t * 2 + b.a) * dt * .6; if (b.p.y < end.y + .05) b.p.y += 12; o.position.copy(b.p); o.rotation.set(t * b.w, b.a, t * b.w * .6); o.scale.setScalar(Math.min(1, b.p.distanceTo(camera.position) / 9)); o.updateMatrix(); conf.setMatrixAt(i, o.matrix); }); conf.instanceMatrix.needsUpdate = true; }
     sound.set(me.v, me.boosting, mode === 'carrera' && rules?.state !== 'llegada');
-    renderer.render(scene, camera);
+    finish.render(scene, camera);
   }
   choose('clasico', '#8fb3a2'); resize();
   return {
@@ -90,14 +104,14 @@ export async function createGame(canvas, {onEvent = () => {}, calm = false, qual
     menu() { rules = null; mode = 'menu'; conf.visible = false; },
     jump() { settle = 0; },
     input, get rules() { return rules; }, renderer, camera,
-    hud() { const r = rules; return r && {speed: r.me.v * 3.6, time: r.time, place: r.place, turbo: r.me.turbo, boosting: r.me.boosting, progress: r.me.s, rivals: r.rivals.map(x => x.s), collected: r.collected}; },
+    hud() { const r = rules; return r && {speed: r.me.v * 3.6, time: r.time, place: r.place, turbo: r.me.turbo, boosting: r.me.boosting, progress: r.me.s, rivals: r.rivals.map(x => x.s), collected: r.collected, points: r.points, level}; },
     frame(ms) {   // segundos reales entre fotogramas; la conducción va a pasos fijos
       const dt = Math.min(ms, .1); clock += dt;
       if (rules) { acc += dt; while (acc >= 1 / 120) { rules.step(1 / 120, input); acc -= 1 / 120; } }
       paint(dt);
-      // Si el móvil no llega, se baja la resolución poco a poco
-      if (++frames > 40 && ms < .25) { slow = slow * .96 + ms * .04; if (slow > .0245 && ratio > .55) { ratio *= .86; frames = 0; slow = .016; resize(); } }
+      // Si el móvil no llega, primero se baja un poco la resolución y después los efectos
+      if (++frames > 40 && ms < .25) { slow = slow * .96 + ms * .04; if (slow > .0245 && (ratio > .6 || level)) { if (level && (ratio < .9 || slow > .04)) { level--; sun.shadow.radius = LEVELS[level].soft; if (sun.shadow.mapSize.x !== LEVELS[level].shadow) { sun.shadow.mapSize.setScalar(LEVELS[level].shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } } else ratio *= .87; frames = 0; slow = .016; resize(); } }
     },
-    dispose() { sound.close(); scene.traverse(x => { x.geometry?.dispose(); for (const m of [x.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); env.forEach(e => e[1].dispose()); renderer.dispose(); },
+    dispose() { sound.close(); finish.dispose(); scene.traverse(x => { x.geometry?.dispose(); for (const m of [x.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); env.forEach(e => e[1].dispose()); renderer.dispose(); },
   };
 }

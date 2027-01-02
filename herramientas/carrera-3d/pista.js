@@ -50,6 +50,7 @@ const off = datos.off, side = datos.lado;
 export function ground(s, lateral) {
   const half = at(s).half, d = Math.abs(lateral) - half, z = zoneAt(s);
   if (d <= 2.5) return -.04;
+  if (z.id === 'tunel') { const k = Math.min(1, Math.max(0, Math.min(s - z.start, z.end - s) / 7)); return -.04 + k * (d < 4 ? (d - 2.5) * 8.5 : 12.7 + Math.min(d - 4, 60) * .3 + Math.sin(s * .07 + lateral * .09) * 1.2); }
   const f = Math.min(side[0].length - 1.001, s / (datos.paso * 5)), i = Math.floor(f), t = f - i;
   let a = 0; while (a < off.length - 2 && off[a + 1] < lateral) a++;
   const value = k => side[k][i] + (side[k][i + 1] - side[k][i]) * t;
@@ -60,6 +61,8 @@ export function ground(s, lateral) {
   if (z.id === 'ariz' || z.id === 'enlace' && s < z.start + 60) {          // el río, bajo el puente de Ariz
     const r = Math.min(Math.abs(s - RIVER) / 62, 1); v -= 9 * (1 - r ** 6) * Math.min(1, Math.max(0, d - .5) / 3);
   }
+  const pad = datos.hitos.repsol[0] + 12;                                   // explanada de la gasolinera
+  if (Math.abs(s - pad) < 75 && d < 40) v *= Math.max(Math.min(1, Math.max(0, (Math.abs(s - pad) - 50) / 25)), Math.min(1, Math.max(0, (d - 27) / 13)));
   return v - .04;
 }
 export const RIVER = zones.find(z => z.id === 'ariz').start + 105;

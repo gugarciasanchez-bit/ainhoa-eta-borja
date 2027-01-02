@@ -1,13 +1,15 @@
 // La carrera (/carrera, en Extras): del ayuntamiento de Basauri a Pagaigoikoa.
 // La escena en 3D y la conducción se hacen en herramientas/carrera-3d. Aquí están los botones y los textos.
-const best = 'ab-carrera-tiempo', pick = 'ab-carrera-coche', quiet = 'ab-carrera-silencio';
+const best = 'ab-carrera-puntos', pick = 'ab-carrera-coche', quiet = 'ab-carrera-silencio';
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch {} },
 };
 const cars = [['clasico', 'El clásico', '#8fb3a2'], ['furgoneta', 'La furgoneta', '#d8a24a'], ['deportivo', 'El descapotable', '#a4323c']];
-const names = {kareaga: 'Ayuntamiento de Basauri', arizgoiti: 'Plaza Arizgoiti', bares: 'Zona de bares', lehendakari: 'Lehendakari Agirre', ariz: 'Puente de Ariz', enlace: 'Hacia la autopista', a8: 'A-8', salida: 'Amorebieta', subida: 'Dirección Muxika', autzagane: 'Autzagane', bi635: 'Muxika', bosque: 'El bosque', finca: 'Pagaigoikoa'};
+const names = {kareaga: 'Ayuntamiento de Basauri', arizgoiti: 'Plaza Arizgoiti', bares: 'Zona de bares', lehendakari: 'Lehendakari Agirre', ariz: 'Puente de Ariz', enlace: 'Hacia la autopista', a8: 'A-8', hospital: 'Hospital de Galdakao', salida: 'Salida a la izquierda', subida: 'La cuesta de la Repsol', tunel: 'Túnel de Urdinbide', desvio: 'Desvío a Agirre', bosque: 'El camino de árboles', finca: 'Pagaigoikoa'};
 const places = ['', 'Primer puesto', 'Segundo puesto', 'Tercer puesto', 'Cuarto puesto', 'Quinto puesto', 'Sexto puesto'];
+const number = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+const icons = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c5 2 13 2 18 0l-9 12Z" fill="#d81f2c" stroke="#fff6ea" stroke-width="1.200"/><path d="M3 8c4-4 14-4 18 0" fill="none" stroke="#d81f2c" stroke-width="3"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C4 14.500 2.500 10.500 3.500 7.500c1.300-3.800 6.300-4.200 8.500-.6 2.200-3.600 7.200-3.200 8.500.6 1 3-.5 7-8.500 13Z" fill="#f0b23c"/></svg>'];
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg>';
 
@@ -21,10 +23,12 @@ export function renderCarrera(host) {
       <button type="button" class="carrera-redondo" data-do="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
       <p class="carrera-puesto"><b translate="no">6</b><span>/6</span></p>
       <p class="carrera-tiempo" translate="no">0:00,0</p>
+      <p class="carrera-puntos" translate="no"><b>0</b><span> pts</span></p>
       <button type="button" class="carrera-redondo" data-do="sound"></button>
     </div>
     <svg class="carrera-mapa" aria-hidden="true" hidden><polyline class="via"/><polyline class="hecha"/><g></g></svg>
     <p class="carrera-zona" aria-live="polite"></p>
+    <p class="carrera-suma" aria-hidden="true" translate="no"></p>
     <p class="carrera-cuenta" aria-live="assertive"></p>
     <p class="carrera-velocidad" hidden translate="no"><b>0</b> km/h</p>
     <button type="button" class="carrera-turbo" hidden><i></i><span>Turbo</span></button>
@@ -32,7 +36,9 @@ export function renderCarrera(host) {
     <div class="carrera-tarjeta" data-card="inicio" hidden>
       <h2>¡Que llegamos tarde!</h2>
       <p>Sal del ayuntamiento de Basauri y llega a Pagaigoikoa. Ainhoa y Borja te esperan en la puerta.</p>
-      <p class="carrera-ayuda"><span class="tactil">El coche acelera solo. Pulsa a la izquierda o a la derecha para girar.</span><span class="teclas">El coche acelera solo. Gira con las flechas y usa el turbo con la barra espaciadora.</span> Las alianzas cargan el turbo.</p>
+      <p class="carrera-ayuda"><span class="tactil">El coche acelera solo. Pulsa a la izquierda o a la derecha para girar.</span><span class="teclas">El coche acelera solo. Gira con las flechas y usa el turbo con la barra espaciadora.</span></p>
+      <ul class="carrera-reglas"><li>${icons[0]}<span>Cada pañuelo suma <b>50 puntos</b></span></li><li>${icons[1]}<span>Cada corazón suma <b>250 puntos</b></span></li></ul>
+      <p class="carrera-nota">Los dos cargan el turbo. En la meta se suman también tu tiempo y tu puesto.</p>
       <fieldset><legend>Elige coche</legend><div>${cars.map(([id, name, color]) => `<label><input type="radio" name="carrera-coche" value="${id}"><span style="--pintura:${color}">${name}</span></label>`).join('')}</div></fieldset>
       <p class="carrera-record"></p>
       <div class="carrera-botones"><button type="button" data-do="play">Salir</button></div>
@@ -45,6 +51,7 @@ export function renderCarrera(host) {
     <div class="carrera-tarjeta carrera-fin" data-card="fin" hidden>
       <h2 tabindex="-1">¡Has llegado!</h2>
       <p class="carrera-total" translate="no"></p>
+      <dl class="carrera-desglose"></dl>
       <p class="carrera-resumen"></p>
       <div class="carrera-botones"><button type="button" data-do="play">Otra carrera</button><button type="button" data-do="menu" class="carrera-suave">Cambiar coche</button></div>
     </div>
@@ -76,19 +83,21 @@ export function renderCarrera(host) {
     turbo.classList.toggle('activa', boost);
   }
   function paintSound() { const b = $('[data-do=sound]'); b.setAttribute('aria-label', muted ? 'Activar el sonido' : 'Quitar el sonido'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10Z"/>${muted ? '<path d="m16 10 5 5M21 10l-5 5"/>' : '<path d="M16 9c1.500 1.800 1.500 4.200 0 6M18.500 6.500c3 3.300 3 7.700 0 11"/>'}</svg>`; game?.sound.mute(muted); }
-  function paintRecord() { const t = Number(store.get(best)); $('.carrera-record').textContent = t ? `Tu mejor tiempo: ${clock(t)}` : ''; }
+  function paintRecord() { const p = Number(store.get(best)); $('.carrera-record').textContent = p ? `Tu récord: ${number(p)} puntos` : ''; }
   function selected() { return cars.find(c => c[0] === $('input[name=carrera-coche]:checked')?.value) ?? cars[0]; }
 
   function onEvent(e) {
     if (e.type === 'cuenta') { count.textContent = e.n || '¡Ya!'; count.classList.remove('sale'); void count.offsetWidth; count.classList.add('sale'); }
     if (e.type === 'zona') { said.textContent = names[e.id]; said.classList.add('visible'); clearTimeout(zoneTimer); zoneTimer = setTimeout(() => said.classList.remove('visible'), 2200); }
+    if (e.type === 'recoge') { const p = $('.carrera-suma'); p.textContent = `+${e.points}`; p.classList.toggle('oro', e.kind === 1); p.classList.remove('sale'); void p.offsetWidth; p.classList.add('sale'); }
     if (e.type === 'golpe') navigator.vibrate?.(35);
     if (e.type === 'meta') {
-      const record = Number(store.get(best)) || 0, beaten = !record || e.time < record; if (beaten) store.set(best, e.time.toFixed(2));
-      for (const s of ['.carrera-panel', '.carrera-velocidad']) $(s).hidden = true; turbo.hidden = true; map.setAttribute('hidden', ''); said.classList.remove('visible');
+      const s = api.score(e), record = Number(store.get(best)) || 0, beaten = s.total > record; if (beaten) store.set(best, s.total);
+      for (const q of ['.carrera-panel', '.carrera-velocidad']) $(q).hidden = true; turbo.hidden = true; map.setAttribute('hidden', ''); said.classList.remove('visible');
       $('.carrera-fin h2').textContent = e.place === 1 ? '¡Has llegado antes que nadie!' : '¡Has llegado!';
-      $('.carrera-total').textContent = clock(e.time);
-      $('.carrera-resumen').textContent = `${places[e.place]}. ${e.collected} ${e.collected === 1 ? 'alianza' : 'alianzas'}. ${beaten ? 'Es tu mejor tiempo.' : `Tu mejor tiempo: ${clock(record)}.`}`;
+      $('.carrera-total').textContent = `${number(s.total)} puntos`;
+      $('.carrera-desglose').innerHTML = [[`${icons[0]}Pañuelos <i>${e.collected[0]} × 50</i>`, s.pañuelos], [`${icons[1]}Corazones <i>${e.collected[1]} × 250</i>`, s.corazones], [`Tiempo <i>${clock(e.time)}</i>`, s.tiempo], [places[e.place], s.puesto]].map(([name, v]) => `<div><dt>${name}</dt><dd>${number(v)}</dd></div>`).join('');
+      $('.carrera-resumen').textContent = beaten ? record ? '¡Nuevo récord!' : 'Este es tu primer récord.' : `Tu récord: ${number(record)} puntos.`;
       cardTimer = setTimeout(() => { if (!closed && state === 'carrera') { show('fin'); $('.carrera-fin h2').focus({preventScroll: true}); } }, calm ? 1200 : 5200);
     }
   }
@@ -110,7 +119,7 @@ export function renderCarrera(host) {
     game.frame(dt);
     if (state === 'carrera' && now - shown > 80) {
       shown = now; const h = game.hud(); if (!h) return;
-      $('.carrera-puesto b').textContent = h.place; $('.carrera-tiempo').textContent = clock(h.time); $('.carrera-velocidad b').textContent = Math.round(h.speed);
+      $('.carrera-puesto b').textContent = h.place; $('.carrera-tiempo').textContent = clock(h.time); $('.carrera-puntos b').textContent = number(h.points); $('.carrera-velocidad b').textContent = Math.round(h.speed);
       turbo.style.setProperty('--carga', h.turbo.toFixed(2)); turbo.classList.toggle('lista', h.turbo > .3); root.classList.toggle('carrera-rapida', h.boosting); moveMap(h);
     }
   }
@@ -148,7 +157,7 @@ export function renderCarrera(host) {
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); show('error'); });
   (async () => {
     try {
-      api = await import('/carrera-3d.js?v=1');
+      api = await import('/carrera-3d.js?v=2');
       if (closed || !root.isConnected) return;
       game = await api.createGame(canvas, {onEvent, calm});
       if (!root.isConnected) { close(); return; }
