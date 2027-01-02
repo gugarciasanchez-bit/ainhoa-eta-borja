@@ -6,6 +6,7 @@ const PKG='es.ainhoaetaborja.app';let n=0;
 const shot=name=>{try{execSync(`adb exec-out screencap -p > salida/${String(++n).padStart(2,'0')}-${name}.png`)}catch{}};
 const top=()=>sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1");
 (async()=>{
+ sh('settings put global hide_error_dialogs 1');sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');sh('am force-stop com.google.android.apps.nexuslauncher');await wait(3000);
  log('instalar',execSync('adb install -r ../herramientas/apk/salida/pruebas.apk').toString().trim());
  sh(`pm grant ${PKG} android.permission.CAMERA`);if(api<29)sh(`pm grant ${PKG} android.permission.WRITE_EXTERNAL_STORAGE`);
  for(let i=0;i<30;i++){if(/ 0% packet loss/.test(sh('ping -c 1 -W 2 www.ainhoaetaborja.es'))){log('red tras',i);break}await wait(2000)}
