@@ -95,7 +95,7 @@ function chooseQuestions() {
   return available.slice(0, 10).map((index) => bank[index]);
 }
 function publicQuestions(questions) {
-  return questions.map(({ es, eu }) => ({ es, eu }));
+  return questions.map(({ es }) => ({ es }));
 }
 async function quiz(request, url, db) {
   const route = url.pathname.slice(base.length);

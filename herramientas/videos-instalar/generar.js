@@ -27,29 +27,28 @@ async function capturas(navegador) {
   const web = await servidor(path.join(raiz, 'public'));
   const fuente = fs.readFileSync(path.join(__dirname, 'node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2')).toString('base64');
   fs.mkdirSync(path.join(__dirname, 'capturas'), { recursive: true });
-  for (const [movil, width, height] of [['iphone', 402, 820], ['android', 412, 852]]) for (const idioma of ['es', 'eu']) {
+  for (const [movil, width, height] of [['iphone', 402, 820], ['android', 412, 852]]) {
     const contexto = await navegador.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    await contexto.addInitScript(l => localStorage.setItem('ab-language', l), idioma);
     const pagina = await contexto.newPage();
     await pagina.route('**/fonts.googleapis.com/**', r => r.abort());
     await pagina.goto(web.url + '/?vista-previa');
     // Sin la cuenta atrás, que quedaría desfasada dentro del vídeo.
     await pagina.addStyleTag({ content: `@font-face{font-family:Montserrat;font-weight:100 900;src:url(data:font/woff2;base64,${fuente})}.cover-bottom{visibility:hidden}` });
     await pagina.waitForTimeout(4000);
-    await pagina.screenshot({ path: path.join(__dirname, `capturas/app-${movil}-${idioma}.png`) });
+    await pagina.screenshot({ path: path.join(__dirname, `capturas/app-${movil}.png`) });
     await contexto.close();
   }
   web.cerrar();
 }
 
-async function graba(navegador, url, version, idioma) {
+async function graba(navegador, url, version) {
   const pagina = await navegador.newPage({ viewport: { width: 1080, height: 1920 } });
   pagina.on('pageerror', e => { throw e; });
-  await pagina.goto(`${url}/herramientas/videos-instalar/escena.html?version=${version}&idioma=${idioma}`, { waitUntil: 'networkidle' });
+  await pagina.goto(`${url}/herramientas/videos-instalar/escena.html?version=${version}`, { waitUntil: 'networkidle' });
   await pagina.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode())); });
   const info = await pagina.evaluate(() => ({ total: video.total, pasos: video.pasos }));
   const foto = async (t, opciones) => { await pagina.evaluate(x => video.render(x), t); return pagina.screenshot(opciones); };
-  const nombre = `${version}-${idioma}`;
+  const nombre = `${version}-es`;
   if (prueba) {
     const momentos = [2, ...info.pasos.flatMap((p, i) => [p + 1.4, (info.pasos[i + 1] || info.total - 4) - 1.1]), info.total - 2];
     for (const [i, t] of momentos.entries()) await foto(t, { path: `/tmp/prueba/${nombre}-${String(i).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 });
@@ -79,8 +78,8 @@ async function graba(navegador, url, version, idioma) {
   const navegador = await chromium.launch();
   await capturas(navegador);
   const s = await servidor(raiz);
-  const cola = ['iphone-27', 'iphone-26', 'iphone-18', 'android'].flatMap(v => ['es', 'eu'].map(i => [v, i]));
-  await Promise.all(Array.from({ length: EN_PARALELO }, async () => { while (cola.length) await graba(navegador, s.url, ...cola.shift()); }));
+  const cola = ['iphone-27', 'iphone-26', 'iphone-18', 'android'];
+  await Promise.all(Array.from({ length: EN_PARALELO }, async () => { while (cola.length) await graba(navegador, s.url, cola.shift()); }));
   s.cerrar();
   await navegador.close();
 })();
