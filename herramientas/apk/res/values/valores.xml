@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nombre">A&amp;B</string>
+  <color name="marfil">#F9F7F1</color>
+  <color name="medianoche">#2C3E50</color>
+  <style name="Boda" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/marfil</item>
+    <item name="android:statusBarColor">@color/medianoche</item>
+    <item name="android:navigationBarColor">@color/medianoche</item>
+    <item name="android:colorAccent">@color/medianoche</item>
+  </style>
+</resources>
