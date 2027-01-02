@@ -2,10 +2,10 @@
 // La escena se dibuja en alto rango y aquí se convierte en la imagen final. Hay cuatro niveles, del móvil sencillo al ordenador.
 import {DepthTexture, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, Matrix4, Color} from 'three';
 export const LEVELS = [
-  {samples: 0, ao: 0, bloom: 0, shadow: 1024, soft: 1.2},
-  {samples: 4, ao: 0, bloom: 3, shadow: 1024, soft: 1.6},
-  {samples: 4, ao: 7, bloom: 4, shadow: 1536, soft: 1.7},
-  {samples: 4, ao: 12, bloom: 5, shadow: 2048, soft: 1.9},
+  {steps: 5, samples: 0, ao: 0, bloom: 0, shadow: 1024, soft: 1.2},
+  {steps: 7, samples: 4, ao: 0, bloom: 3, shadow: 1024, soft: 1.6},
+  {steps: 8, samples: 4, ao: 7, bloom: 4, shadow: 1536, soft: 1.7},
+  {steps: 12, samples: 4, ao: 12, bloom: 5, shadow: 2048, soft: 1.9},
 ];
 const vertex = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const pass = (fragmentShader, uniforms, defines = {}) => new ShaderMaterial({vertexShader: vertex, fragmentShader, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, {value}])), defines, depthTest: false, depthWrite: false, toneMapped: false});
@@ -28,13 +28,16 @@ float k=1.-clamp(o*1.15/float(N),0.,.82);gl_FragColor=vec4(mix(k,1.,smoothstep(7
   const downMat = pass(`uniform sampler2D map;uniform vec2 px;varying vec2 v;void main(){vec3 c=texture2D(map,v).rgb*4.;c+=texture2D(map,v+px*vec2(1.,1.)).rgb+texture2D(map,v+px*vec2(-1.,1.)).rgb+texture2D(map,v+px*vec2(1.,-1.)).rgb+texture2D(map,v+px*vec2(-1.,-1.)).rgb;gl_FragColor=vec4(c/8.,1.);}`, {map: null, px: px()});
   const upMat = pass(`uniform sampler2D map,add;uniform vec2 px;varying vec2 v;void main(){vec3 c=vec3(0.);c+=texture2D(map,v+px*vec2(-2.,0.)).rgb+texture2D(map,v+px*vec2(2.,0.)).rgb+texture2D(map,v+px*vec2(0.,2.)).rgb+texture2D(map,v+px*vec2(0.,-2.)).rgb;c+=2.*(texture2D(map,v+px*vec2(1.,1.)).rgb+texture2D(map,v+px*vec2(-1.,1.)).rgb+texture2D(map,v+px*vec2(1.,-1.)).rgb+texture2D(map,v+px*vec2(-1.,-1.)).rgb);gl_FragColor=vec4(c/12.*.85+texture2D(add,v).rgb,1.);}`, {map: null, add: null, px: px()});
   // Imagen final
-  const last = pass(`uniform sampler2D map,depth,ao,bloom;uniform vec3 sun,warm;uniform mat4 inv,world;uniform vec2 px;uniform float exposure,haze,speed,inside;varying vec2 v;
+  const last = pass(`uniform sampler2D map,depth,ao,bloom;uniform vec3 sun,warm;uniform mat4 inv,world;uniform vec2 px;uniform float exposure,haze,inside;varying vec2 v;uniform vec2 focus;uniform float rush;
 vec3 aces(vec3 c){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=A*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(B*c,0.,1.);}
-void main(){vec3 c=texture2D(map,v).rgb;
+void main(){vec4 c4=texture2D(map,v);vec3 c=c4.rgb;float d=texture2D(depth,v).r;vec4 q=inv*vec4(vec3(v,d)*2.-1.,1.);vec3 e=q.xyz/q.w;float calm=1.;
+if(rush>.001&&c4.a>.02&&d<.99999){   // desenfoque de velocidad: cuanto más cerca, más corre; los karts (alfa 0) se quedan nítidos
+vec2 dir=(v-focus)*min(.2,rush/max(-e.z,1.));if(length(dir/px)>1.5){calm=0.;float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),w=c4.a;vec3 s=c*w;for(int i=0;i<PASOS;i++){vec4 t=texture2D(map,v-dir*((float(i)+j)/float(PASOS)*1.15-.2));t.rgb=min(t.rgb,vec3(6.));s+=t.rgb*t.a;w+=t.a;}c=mix(c,s/w,c4.a);}}
 #ifdef FILO
-vec3 n=texture2D(map,v+vec2(px.x,0.)).rgb+texture2D(map,v-vec2(px.x,0.)).rgb+texture2D(map,v+vec2(0.,px.y)).rgb+texture2D(map,v-vec2(0.,px.y)).rgb;c=max(c+clamp((c-n*.25)*.22,-.12,.12),0.);
+if(calm>.5){
+vec3 n=texture2D(map,v+vec2(px.x,0.)).rgb+texture2D(map,v-vec2(px.x,0.)).rgb+texture2D(map,v+vec2(0.,px.y)).rgb+texture2D(map,v-vec2(0.,px.y)).rgb;c=max(c+clamp((c-n*.25)*.22,-.12,.12),0.);}
 #endif
-float d=texture2D(depth,v).r;vec4 q=inv*vec4(vec3(v,d)*2.-1.,1.);vec3 e=q.xyz/q.w;float far=length(e);vec3 dir=normalize((world*vec4(e,0.)).xyz);
+float far=length(e);vec3 dir=normalize((world*vec4(e,0.)).xyz);
 #ifdef AO
 float a=texture2D(ao,v).r;c*=mix(vec3(a),vec3(1.),vec3(.16,.10,.06)*(1.-a));c*=mix(1.,a,.18);
 #endif
@@ -46,12 +49,12 @@ c=aces(c*exposure);
 float l=dot(c,vec3(.2126,.7152,.0722)),m=max(c.r,max(c.g,c.b)),sat=(m-min(c.r,min(c.g,c.b)))/(m+1e-4);c=mix(vec3(l),c,1.+.42*(1.-sat));
 c+=vec3(.02,.008,-.018)*smoothstep(.35,.95,l)+vec3(.002,.001,.008)*(1.-smoothstep(0.,.45,l));c=mix(c,c*c*(3.-2.*c),.16);
 vec2 k=v-.5;c*=1.-dot(k,k)*.34;c=clamp(c,0.,1.);c=mix(1.055*pow(c,vec3(.41666))-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`,
-    {map: null, depth: null, ao: null, bloom: null, sun: new Vector3(0, 1, 0), warm: new Color('#ffcf90'), inv: new Matrix4(), world: new Matrix4(), px: px(), exposure: 1, haze: .004, speed: 0, inside: 0});
+    {map: null, depth: null, ao: null, bloom: null, sun: new Vector3(0, 1, 0), warm: new Color('#ffcf90'), inv: new Matrix4(), world: new Matrix4(), px: px(), exposure: 1, haze: .004, inside: 0, focus: new Vector2(.5, .5), rush: 0}, {PASOS: 8});
   const run = (material, target) => { quad.material = material; renderer.setRenderTarget(target); renderer.render(scene, flat); };
   const clear = () => { for (const t of [main, ao, aoBlur, ...mips.flat()]) { t?.depthTexture?.dispose(); t?.dispose(); } main = ao = aoBlur = null; mips = []; };
   function build() {
     clear(); const L = LEVELS[level], depthTexture = new DepthTexture(W, H, UnsignedIntType); depthTexture.minFilter = depthTexture.magFilter = NearestFilter;
-    main = new WebGLRenderTarget(W, H, {...half, depthBuffer: true, samples: L.samples, depthTexture}); last.uniforms.map.value = main.texture; last.uniforms.depth.value = depthTexture; last.uniforms.px.value.set(1 / W, 1 / H); last.defines = {...L.ao ? {AO: 1, FILO: 1} : {}, ...L.bloom ? {BLOOM: 1} : {}}; last.needsUpdate = true;
+    main = new WebGLRenderTarget(W, H, {...half, depthBuffer: true, samples: L.samples, depthTexture}); last.uniforms.map.value = main.texture; last.uniforms.depth.value = depthTexture; last.uniforms.px.value.set(1 / W, 1 / H); last.defines = {PASOS: L.steps, ...L.ao ? {AO: 1, FILO: 1} : {}, ...L.bloom ? {BLOOM: 1} : {}}; last.needsUpdate = true;
     if (L.ao) { const w = Math.ceil(W / 2), h = Math.ceil(H / 2), o = {type: UnsignedByteType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter}; ao = new WebGLRenderTarget(w, h, o); aoBlur = new WebGLRenderTarget(w, h, o); aoMat.defines.N = L.ao; aoMat.needsUpdate = true; aoMat.uniforms.depth.value = depthTexture; aoMat.uniforms.px.value.set(1 / w, 1 / h); blurMat.uniforms.map.value = ao.texture; blurMat.uniforms.px.value.set(1 / w, 1 / h); last.uniforms.ao.value = aoBlur.texture; }
     for (let i = 0; i < L.bloom; i++) { const w = Math.max(2, W >> i + 2), h = Math.max(2, H >> i + 2); mips.push([new WebGLRenderTarget(w, h, half), i < L.bloom - 1 ? new WebGLRenderTarget(w, h, half) : null]); }
   }
