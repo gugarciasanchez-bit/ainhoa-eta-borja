@@ -42,7 +42,7 @@ if(i===4){
     previous = data;
     summary.hidden = false;
     summary.querySelector('[data-attendance]').textContent = {yes:'Has confirmado que vienes.',no:'Has indicado que no puedes venir.',unsure:'Has indicado que todavía no lo sabes.'}[data.attendance];
-    summary.querySelector('[data-stay]').textContent = data.stay === 'yes' ? 'Nos has pedido que te busquemos hotel.' : 'No nos has pedido que te busquemos hotel.';
+    summary.querySelector('[data-stay]').textContent = data.stay === 'yes' ? 'Nos has pedido que te busquemos alojamiento.' : 'No nos has pedido que te busquemos alojamiento.';
     const busStatus = summary.querySelector('[data-bus]');
     busStatus.textContent = data.bus === 'yes' ? 'Has pedido autobús.' : 'No has pedido autobús.';
     if (data.bus === 'yes' && data.attendance === 'yes') {
@@ -357,7 +357,7 @@ const attendanceForm = `
         <input id="guest-origin" name="origin" required>
       </div>
       ${attendanceChoices('bus', '¿Necesitas autobús?')}
-      ${attendanceChoices('stay', '¿Te buscamos hotel por la zona?')}
+      ${attendanceChoices('stay', '¿Te buscamos alojamiento por la zona?')}
     </div>
     <div class="rsvp-section">
       <div>
