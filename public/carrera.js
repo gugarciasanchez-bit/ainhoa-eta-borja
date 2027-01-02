@@ -1,13 +1,12 @@
 // La carrera (/carrera, en Extras): del ayuntamiento de Basauri a Pagaigoikoa.
 // La escena en 3D y la conducción se hacen en herramientas/carrera-3d. Aquí están los botones y los textos.
-const best = 'ab-carrera-puntos', pick = 'ab-carrera-coche', quiet = 'ab-carrera-silencio';
+const best = 'ab-carrera-puntos', pick = 'ab-carrera-kart', quiet = 'ab-carrera-silencio';
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch {} },
 };
-const cars = [['clasico', 'El clásico', '#8fb3a2'], ['furgoneta', 'La furgoneta', '#d8a24a'], ['deportivo', 'El descapotable', '#a4323c']];
 const names = {kareaga: 'Ayuntamiento de Basauri', arizgoiti: 'Plaza Arizgoiti', bares: 'Zona de bares', lehendakari: 'Lehendakari Agirre', ariz: 'Puente de Ariz', enlace: 'Hacia la autopista', a8: 'A-8', hospital: 'Hospital de Galdakao', salida: 'Salida a la izquierda', subida: 'La cuesta de la Repsol', tunel: 'Túnel de Urdinbide', desvio: 'Desvío a Agirre', bosque: 'El camino de árboles', finca: 'Pagaigoikoa'};
-const places = ['', 'Primer puesto', 'Segundo puesto', 'Tercer puesto', 'Cuarto puesto', 'Quinto puesto', 'Sexto puesto'];
+const places = ['', 'Primer puesto', 'Segundo puesto', 'Tercer puesto', 'Cuarto puesto', 'Quinto puesto', 'Sexto puesto', 'Séptimo puesto', 'Octavo puesto', 'Noveno puesto', 'Décimo puesto'];
 const number = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 const icons = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c5 2 13 2 18 0l-9 12Z" fill="#d81f2c" stroke="#fff6ea" stroke-width="1.200"/><path d="M3 8c4-4 14-4 18 0" fill="none" stroke="#d81f2c" stroke-width="3"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C4 14.500 2.500 10.500 3.500 7.500c1.300-3.800 6.300-4.200 8.500-.6 2.200-3.600 7.200-3.200 8.500.6 1 3-.5 7-8.500 13Z" fill="#f0b23c"/></svg>'];
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
@@ -21,7 +20,7 @@ export function renderCarrera(host) {
     <a class="carrera-redondo carrera-volver" href="/extras" aria-label="Volver a Extras">${arrow}</a>
     <div class="carrera-panel" hidden>
       <button type="button" class="carrera-redondo" data-do="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
-      <p class="carrera-puesto"><b translate="no">6</b><span>/6</span></p>
+      <p class="carrera-puesto"><b translate="no">10</b><span>/10</span></p>
       <p class="carrera-tiempo" translate="no">0:00,0</p>
       <p class="carrera-puntos" translate="no"><b>0</b><span> pts</span></p>
       <button type="button" class="carrera-redondo" data-do="sound"></button>
@@ -35,13 +34,20 @@ export function renderCarrera(host) {
     <p class="carrera-carga">Preparando la salida…</p>
     <div class="carrera-tarjeta" data-card="inicio" hidden>
       <h2>¡Que llegamos tarde!</h2>
-      <p>Sal del ayuntamiento de Basauri y llega a Pagaigoikoa. Ainhoa y Borja te esperan en la puerta.</p>
-      <p class="carrera-ayuda"><span class="tactil">El coche acelera solo. Pulsa a la izquierda o a la derecha para girar.</span><span class="teclas">El coche acelera solo. Gira con las flechas y usa el turbo con la barra espaciadora.</span></p>
+      <div class="carrera-garaje" role="group" aria-label="Elige kart">
+        <button type="button" data-do="before" aria-label="Kart anterior">${arrow}</button>
+        <p aria-live="polite"><b></b><span></span></p>
+        <button type="button" data-do="after" aria-label="Kart siguiente">${arrow}</button>
+      </div>
+      <div class="carrera-puntitos" aria-hidden="true"></div>
       <ul class="carrera-reglas"><li>${icons[0]}<span>Cada pañuelo suma <b>50 puntos</b></span></li><li>${icons[1]}<span>Cada corazón suma <b>250 puntos</b></span></li></ul>
-      <p class="carrera-nota">Los dos cargan el turbo. En la meta se suman también tu tiempo y tu puesto.</p>
-      <fieldset><legend>Elige coche</legend><div>${cars.map(([id, name, color]) => `<label><input type="radio" name="carrera-coche" value="${id}"><span style="--pintura:${color}">${name}</span></label>`).join('')}</div></fieldset>
       <p class="carrera-record"></p>
       <div class="carrera-botones"><button type="button" data-do="play">Salir</button></div>
+      <details class="carrera-como"><summary>Cómo se juega</summary>
+        <p>Ve del ayuntamiento de Basauri a Pagaigoikoa. Ainhoa y Borja te esperan en la puerta.</p>
+        <p class="carrera-ayuda"><span class="tactil">El kart acelera solo. Pulsa a la izquierda o a la derecha para girar.</span><span class="teclas">El kart acelera solo. Gira con las flechas y usa el turbo con la barra espaciadora.</span></p>
+        <p>Los pañuelos y los corazones cargan el turbo. En la meta se suman también tu tiempo y tu puesto.</p>
+      </details>
       <p class="carrera-fuente">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> y Overture Maps</p>
     </div>
     <div class="carrera-tarjeta" data-card="pausa" hidden>
@@ -53,7 +59,7 @@ export function renderCarrera(host) {
       <p class="carrera-total" translate="no"></p>
       <dl class="carrera-desglose"></dl>
       <p class="carrera-resumen"></p>
-      <div class="carrera-botones"><button type="button" data-do="play">Otra carrera</button><button type="button" data-do="menu" class="carrera-suave">Cambiar coche</button></div>
+      <div class="carrera-botones"><button type="button" data-do="play">Otra carrera</button><button type="button" data-do="menu" class="carrera-suave">Cambiar kart</button></div>
     </div>
     <div class="carrera-tarjeta" data-card="error" hidden>
       <h2>No hemos podido abrir la carrera</h2>
@@ -62,7 +68,7 @@ export function renderCarrera(host) {
   </section>`;
   const $ = s => host.querySelector(s), root = $('.carrera'), canvas = $('canvas'), map = $('.carrera-mapa'), said = $('.carrera-zona'), count = $('.carrera-cuenta'), turbo = $('.carrera-turbo');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let game, api, state = 'cargando', frame = 0, last = null, closed = false, muted = store.get(quiet) === 'si', route = null, zoneTimer = 0, cardTimer = 0, shown = 0;
+  let game, api, state = 'cargando', frame = 0, last = null, closed = false, muted = store.get(quiet) === 'si', route = null, zoneTimer = 0, cardTimer = 0, shown = 0, chosen = 0;
   const keys = new Set(), touches = new Map();
 
   function show(next) {
@@ -84,7 +90,8 @@ export function renderCarrera(host) {
   }
   function paintSound() { const b = $('[data-do=sound]'); b.setAttribute('aria-label', muted ? 'Activar el sonido' : 'Quitar el sonido'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10Z"/>${muted ? '<path d="m16 10 5 5M21 10l-5 5"/>' : '<path d="M16 9c1.500 1.800 1.500 4.200 0 6M18.500 6.500c3 3.300 3 7.700 0 11"/>'}</svg>`; game?.sound.mute(muted); }
   function paintRecord() { const p = Number(store.get(best)); $('.carrera-record').textContent = p ? `Tu récord: ${number(p)} puntos` : ''; }
-  function selected() { return cars.find(c => c[0] === $('input[name=carrera-coche]:checked')?.value) ?? cars[0]; }
+  // El garaje: se pasa de un kart a otro y el elegido se ve girando detrás
+  function choose(step = 0) { const n = api.garage.length; chosen = (chosen + step + n) % n; const k = api.garage[chosen]; $('.carrera-garaje b').textContent = k.name; $('.carrera-garaje span').textContent = k.about; [...$('.carrera-puntitos').children].forEach((d, i) => d.classList.toggle('activo', i === chosen)); game.choose(k.id); store.set(pick, k.id); }
 
   function onEvent(e) {
     if (e.type === 'cuenta') { count.textContent = e.n || '¡Ya!'; count.classList.remove('sale'); void count.offsetWidth; count.classList.add('sale'); }
@@ -106,7 +113,7 @@ export function renderCarrera(host) {
     const text = route.points.map(([x, y]) => `${(x * W).toFixed(1)},${(y * W).toFixed(1)}`).join(' ');
     for (const line of map.querySelectorAll('polyline')) line.setAttribute('points', text);
     const done = map.querySelector('.hecha'), total = done.getTotalLength(); done.style.strokeDasharray = total; done.style.strokeDashoffset = total;
-    const g = map.querySelector('g'); g.innerHTML = '<circle r="2.300"/>'.repeat(5) + '<circle r="4" class="yo"/>';
+    const g = map.querySelector('g'); g.innerHTML = '<circle r="2.300"/>'.repeat(9) + '<circle r="4" class="yo"/>';
     const dots = [...g.children];
     return h => { done.style.strokeDashoffset = total * (1 - h.progress / (api.FINISH + 100)); [...h.rivals, h.progress].forEach((s, i) => { const [x, y] = route.where(s); dots[i].setAttribute('transform', `translate(${(x * W).toFixed(1)} ${(y * W).toFixed(1)})`); }); };
   }
@@ -124,27 +131,28 @@ export function renderCarrera(host) {
     }
   }
   function play() {
-    const [id, , color] = selected(); clearTimeout(cardTimer); store.set(pick, id); game.sound.unlock(); game.sound.mute(muted); game.choose(id, color); game.start(); show('carrera'); last = null; canvas.focus({preventScroll: true});
+    clearTimeout(cardTimer); game.sound.unlock(); game.sound.mute(muted); game.start(); show('carrera'); last = null; canvas.focus({preventScroll: true});
   }
   function hold() { if (state === 'carrera' && game.rules?.state !== 'llegada') { show('pausa'); game.sound.set(0, false, false); $('[data-do=resume]').focus({preventScroll: true}); } }
   function home() { clearTimeout(cardTimer); game.menu(); paintRecord(); show('inicio'); last = null; }
 
   root.addEventListener('click', event => {
     const act = event.target.closest('[data-do]')?.dataset.do;
-    if (act === 'play') play(); if (act === 'pause') hold(); if (act === 'resume') { show('carrera'); last = null; canvas.focus({preventScroll: true}); } if (act === 'menu') home();
+    if (act === 'play') play(); if (act === 'pause') hold(); if (act === 'resume') { show('carrera'); last = null; canvas.focus({preventScroll: true}); } if (act === 'menu') home(); if (act === 'before') choose(-1); if (act === 'after') choose(1);
     if (act === 'sound') { muted = !muted; store.set(quiet, muted ? 'si' : 'no'); paintSound(); }
   });
-  root.addEventListener('change', () => { const [id, , color] = selected(); game.choose(id, color); });
   root.addEventListener('contextmenu', event => event.preventDefault());
   root.addEventListener('pointerdown', event => {
     if (state !== 'carrera' || event.target.closest('a,[data-do]')) return;
     event.preventDefault(); touches.set(event.pointerId, event.target.closest('.carrera-turbo') ? 'turbo' : event.clientX < root.clientWidth / 2 ? 1 : -1); steer();
   });
+  // En el menú, deslizar sobre el kart también cambia de uno a otro
+  let from = null; canvas.addEventListener('pointerdown', event => { from = state === 'inicio' ? event.clientX : null; }); canvas.addEventListener('pointerup', event => { if (from === null || state !== 'inicio') return; const d = event.clientX - from; from = null; if (Math.abs(d) > 40) choose(d < 0 ? 1 : -1); });
   const lift = event => { if (touches.delete(event.pointerId)) steer(); };
   // Al arrastrar el dedo de un lado a otro, el giro cambia con él
   const slide = event => { const was = touches.get(event.pointerId); if (!was || was === 'turbo') return; const now = event.clientX < root.clientWidth / 2 ? 1 : -1; if (now !== was) { touches.set(event.pointerId, now); steer(); } };
   const codes = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'turbo', ArrowUp: 'turbo', KeyW: 'turbo'};
-  const down = event => { if (event.code === 'Escape' || event.code === 'KeyP') { if (state === 'carrera') hold(); else if (state === 'pausa') { show('carrera'); last = null; } return; } const k = codes[event.code]; if (!k || state !== 'carrera') return; event.preventDefault(); keys.add(k); steer(); };
+  const down = event => { if (event.code === 'Escape' || event.code === 'KeyP') { if (state === 'carrera') hold(); else if (state === 'pausa') { show('carrera'); last = null; } return; } const k = codes[event.code]; if (state === 'inicio' && event.target.tagName !== 'BUTTON' && (k === 'left' || k === 'right')) { choose(k === 'left' ? -1 : 1); return; } if (!k || state !== 'carrera') return; event.preventDefault(); keys.add(k); steer(); };
   const up = event => { const k = codes[event.code]; if (k && keys.delete(k)) steer(); };
   const size = () => game?.resize(), away = () => { if (document.hidden) hold(); };
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('pointermove', slide); addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('resize', size); document.addEventListener('visibilitychange', away);
@@ -153,15 +161,14 @@ export function renderCarrera(host) {
     removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); removeEventListener('pointermove', slide); removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('resize', size); document.removeEventListener('visibilitychange', away);
     game?.dispose();
   }
-  const saved = store.get(pick); ($(`input[value="${saved}"]`) ?? $('input[name=carrera-coche]')).checked = true;
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); show('error'); });
   (async () => {
     try {
-      api = await import('/carrera-3d.js?v=2');
+      api = await import('/carrera-3d.js?v=3');
       if (closed || !root.isConnected) return;
       game = await api.createGame(canvas, {onEvent, calm});
       if (!root.isConnected) { close(); return; }
-      const [id, , color] = selected(); game.choose(id, color); route = api.outline(); moveMap = drawMap(); paintSound(); paintRecord(); show('inicio');
+      chosen = Math.max(0, api.garage.findIndex(k => k.id === store.get(pick))); $('.carrera-puntitos').innerHTML = '<i></i>'.repeat(api.garage.length); choose(); route = api.outline(); moveMap = drawMap(); paintSound(); paintRecord(); show('inicio');
       if (/^(localhost|127\.)/.test(location.hostname)) window.__carrera = game;   // solo para las pruebas en local
       frame = requestAnimationFrame(loop);
     } catch (error) { console.error(error); if (!closed) show('error'); }

@@ -1712,7 +1712,6 @@ body[data-page=carrera]{overflow:hidden}
 .carrera .carrera-reglas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.6rem 0 .3rem;padding:0;list-style:none}
 .carrera-reglas li{display:flex;align-items:center;gap:8px;text-align:left;font-size:.86rem;line-height:1.25}
 .carrera-reglas svg{width:30px;height:30px;flex:none}
-.carrera .carrera-tarjeta .carrera-nota{font-size:.86rem;margin:.2rem 0 .5rem}
 .carrera-desglose{margin:.4rem 0 .6rem;font-size:.95rem}
 .carrera-desglose div{display:flex;justify-content:space-between;align-items:center;padding:.34rem 0;border-bottom:1px solid #2c3e5024}
 .carrera-desglose dt{display:flex;align-items:center;gap:6px}.carrera-desglose dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
@@ -1753,15 +1752,19 @@ body[data-page=carrera]{overflow:hidden}
 .carrera .carrera-tarjeta .carrera-fuente{margin:.7rem 0 0;font-size:.7rem;opacity:.75}
 .carrera-fuente a{color:inherit}
 .carrera .carrera-tarjeta .carrera-total{margin:.2rem 0;font:3.2rem/1.1 var(--font-display);font-variant-numeric:tabular-nums}
-.carrera-tarjeta fieldset{margin:.6rem 0 0;padding:0;border:0}
-.carrera-tarjeta legend{width:100%;padding:0;font-size:.85rem;font-weight:600}
-.carrera-tarjeta fieldset div{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.4rem}
-.carrera-tarjeta fieldset label{position:relative;display:grid;margin:0;cursor:pointer}
-.carrera-tarjeta fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.carrera-tarjeta fieldset span{display:grid;align-content:center;min-height:62px;padding:.5rem .2rem;border:1px solid #2c3e5044;border-radius:.7rem;font-size:.8rem;font-weight:600;line-height:1.2;text-align:center}
-.carrera-tarjeta fieldset span:before{content:"";justify-self:center;width:30px;height:12px;margin-bottom:.35rem;border-radius:8px;background:var(--pintura)}
-.carrera-tarjeta fieldset input:checked+span{border-color:var(--midnight);box-shadow:inset 0 0 0 2px var(--midnight);background:#fffdf8}
-.carrera-tarjeta fieldset input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+.carrera-garaje{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:8px;margin:.3rem 0 .2rem}
+.carrera .carrera-tarjeta .carrera-garaje p{display:grid;align-content:center;min-height:4.3rem;margin:0;text-align:center}
+.carrera-garaje b{font:1.3rem/1.15 var(--font-display)}
+.carrera-garaje span{font-size:.84rem;line-height:1.3;opacity:.85}
+.carrera-tarjeta .carrera-garaje button{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;border-color:var(--midnight);background:none}
+.carrera-garaje svg{width:22px;height:22px}
+.carrera-garaje button:last-child svg{rotate:180deg}
+.carrera-como{margin:.7rem 0 0;text-align:center}
+.carrera-como summary{min-height:44px;font-size:.92rem;font-weight:600;line-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;list-style:none}
+.carrera-como summary::-webkit-details-marker{display:none}
+.carrera-puntitos{display:flex;justify-content:center;gap:6px;margin:0 0 .6rem}
+.carrera-puntitos i{width:7px;height:7px;border-radius:50%;background:#2c3e5038}
+.carrera-puntitos i.activo{background:var(--gold);scale:1.35}
 .carrera-botones{display:flex;gap:.6rem;margin-top:.9rem}
 .carrera-tarjeta button{flex:1;margin:0;padding:.85rem .7rem;border:1px solid var(--gold);border-radius:1.5rem;background:var(--gold);box-shadow:none;letter-spacing:0;font:600 .95rem/1.2 var(--font-body);color:var(--midnight)}
 .carrera-tarjeta .carrera-suave{border-color:var(--midnight);background:none}

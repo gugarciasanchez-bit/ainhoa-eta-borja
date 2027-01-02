@@ -6,15 +6,15 @@ const closed = new Set(['kareaga', 'arizgoiti', 'bares', 'lehendakari', 'ariz', 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), c = {};
 // Velocidad a la que se puede llegar a las curvas que vienen
 function pace(s, grip) { let v = 99; for (let d = 0; d < 66; d += 6) { const k = Math.abs(at(s + d, 0, c).curve); if (k > .004) v = Math.min(v, Math.sqrt(grip / k + 46 * Math.max(0, d - 4))); } return v; }
-export const START = 24, RIVALS = 5, TRAFFIC = 11, a8 = zones.find(z => z.id === 'a8');
+export const START = 24, RIVALS = 9, TRAFFIC = 11, a8 = zones.find(z => z.id === 'a8');
 // Puntuación: lo recogido, el tiempo y el puesto
-export const VALUES = [50, 250], PLACES = [3000, 2000, 1200, 700, 300, 0];
+export const VALUES = [50, 250], PLACES = [3000, 2400, 1900, 1500, 1150, 850, 600, 400, 200, 0];
 export const score = ({time, place, collected}) => { const o = {pañuelos: collected[0] * VALUES[0], corazones: collected[1] * VALUES[1], tiempo: Math.max(0, Math.round((240 - time) * 4) * 10), puesto: PLACES[place - 1]}; return {...o, total: o.pañuelos + o.corazones + o.tiempo + o.puesto}; };
 const HOSPITAL = datos.hitos.hospital[0] - 190;
 const lanes = [.62, .08, -.48];
 export function createRules(onEvent) {
   const r = rand(Math.floor(Math.random() * 1e9)), me = {s: START, l: 0, v: 0, psi: 0, steer: 0, turbo: .3, boosting: false, bump: 0, off: false, slide: 0};
-  const rivals = Array.from({length: RIVALS}, (_, i) => ({s: START + 7 + Math.floor(i / 2) * 7 + (i % 2) * 3, l: i % 2 ? 2.6 : -2.6, v: 0, psi: 0, steer: 0, slide: 0, skill: [.965, .98, .99, 1.0, 1.01][i], goal: i % 2 ? .45 : -.45, next: 0, done: 0, bump: 0}));
+  const rivals = Array.from({length: RIVALS}, (_, i) => ({s: START + 7 + Math.floor(i / 2) * 7 + (i % 2) * 3, l: i % 2 ? 2.6 : -2.6, v: 0, psi: 0, steer: 0, slide: 0, skill: [.955, .965, .975, .98, .985, .99, 1.0, 1.005, 1.01][i], goal: i % 2 ? .45 : -.45, next: 0, done: 0, bump: 0}));
   const traffic = Array.from({length: TRAFFIC}, (_, i) => ({s: a8.start + 130 + i * (a8.end - a8.start - 260) / TRAFFIC, lane: lanes[Math.floor(r() * 3)], l: 0, v: 27 + r() * 7, near: false}));
   // Pañuelos de fiestas: filas de tres que marcan la trazada. Corazones: pocos y al otro lado de la calzada
   const items = []; for (let s = 130, k = 0; s < FINISH - 60; s += 74 + r() * 46, k++) { const q = at(s), side = (r() * 2 - 1) * .62, put = (s, l, kind) => items.push({s, l: clamp(l, -q.half + 1.2, q.half - 1.2), kind, taken: 0}); for (let i = 0; i < 3; i++) put(s + i * 7, side * q.half, 0); if (k % 5 === 3) put(s + 44, -Math.sign(side || 1) * q.half * .7, 1); }

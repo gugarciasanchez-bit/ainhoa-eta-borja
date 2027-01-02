@@ -106,8 +106,14 @@ export const sign = (lines, {bg = '#1f58a5', ink = '#fff', w = 512, h = 256, fon
 export const wood = () => canvas(256, 256, (g, w, h) => { g.fillStyle = '#3b2a20'; g.fillRect(0, 0, w, h); const r = rand(61); for (let i = 0; i < 260; i++) { g.fillStyle = ['#4d382b', '#2c1f18', '#5a4434'][i % 3]; g.fillRect(r() * w, r() * h, 60 + r() * 120, 1 + r() * 2); } });
 export const clouds = () => canvas(2048, 1024, (g, w, h) => {
   const r = rand(71); g.clearRect(0, 0, w, h);
-  // Nubes de algodón: base plana y copetes redondos, con la parte de abajo algo más gris
-  for (let i = 0; i < 17; i++) { const cx = r() * w, cy = h * (.33 + r() * .4), s = 34 + r() * 78, puffs = Array.from({length: 22}, () => { const u = (r() - .5) * 2; return [cx + u * s * 2.7, cy - (1 - u * u) * s * (.1 + r() * .75), s * (.22 + (1 - u * u) * .34 + r() * .12)]; }); for (const [tone, dy, k] of [['214,224,234', .16, 1.04], ['255,255,255', 0, 1]]) for (const [x, y, q0] of puffs) { const q = q0 * k; for (const d of [0, w, -w]) { if (x + d + q < 0 || x + d - q > w) continue; const f = g.createRadialGradient(x + d, y + dy * s, q * .2, x + d, y + dy * s, q); f.addColorStop(0, `rgba(${tone},.85)`); f.addColorStop(.6, `rgba(${tone},.55)`); f.addColorStop(1, `rgba(${tone},0)`); g.fillStyle = f; g.fillRect(x + d - q, y + dy * s - q, q * 2, q * 2); } } }
+  // Nubes de algodón: base plana y copetes redondos, con la luz arriba a la izquierda y la panza en sombra
+  for (let i = 0; i < 15; i++) {
+    const cx = r() * w, cy = h * (.5 + r() * .22), s = 22 + r() * 44, c = document.createElement('canvas'), W = c.width = s * 9 | 0, H = c.height = s * 3.4 | 0, q = c.getContext('2d'), base = H * .78;
+    const puffs = Array.from({length: 34}, () => { const u = (r() - .5) * 2, k = 1 - u * u; return [W / 2 + u * W * .4, base - k * s * r() * 1.35, s * (.24 + k * .4 + r() * .14)]; }).sort((a, b) => a[1] - b[1]);
+    for (const [x, y, R] of puffs) { const f = q.createRadialGradient(x - R * .3, y - R * .42, R * .1, x, y, R); f.addColorStop(0, '#ffffff'); f.addColorStop(.55, '#f6f8fa'); f.addColorStop(.86, '#d3dde6'); f.addColorStop(1, '#c6d2de00'); q.fillStyle = f; q.beginPath(); q.arc(x, y, R, 0, 7); q.fill(); }
+    q.globalCompositeOperation = 'destination-out'; const cut = q.createLinearGradient(0, base - s * .1, 0, base + s * .5); cut.addColorStop(0, '#0000'); cut.addColorStop(1, '#000'); q.fillStyle = cut; q.fillRect(0, base - s * .1, W, H); q.globalCompositeOperation = 'source-over';
+    for (const d of [0, w, -w]) g.drawImage(c, cx - W / 2 + d, cy - base);
+  }
 });
 /* ---------- Materiales de los edificios conocidos ---------- */
 // Sillares de piedra gris del ayuntamiento, con juntas y manchas de lluvia (4 × 4 m)
@@ -123,3 +129,6 @@ export const blob = () => canvas(128, 128, g => { const f = g.createRadialGradie
 // Dónde hay balcones en cada fachada, y qué parte es cristal (liso y con reflejos)
 export const balconies = [[0, 3], [1, 2], [1], [], [], [0, 1, 2, 3]];
 export const shine = source => canvas(source.width, source.height, (g, w, h) => { g.drawImage(source, 0, 0); const a = g.getImageData(0, 0, w, h), d = a.data; for (let i = 0; i < d.length; i += 4) { const glass = d[i + 2] > d[i] + 14 && d[i + 2] > d[i + 1] + 4 ? 1 : 0; d[i] = 255; d[i + 1] = glass ? 40 : 228; d[i + 2] = glass ? 130 : 0; } g.putImageData(a, 0, 0); }, {color: false});
+// Toldos a rayas y follaje espeso para las copas
+export const stripes = (a, b) => canvas(64, 64, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(w / 2, 0, w / 2, h); });
+export const foliage = () => canvas(256, 256, (g, w, h) => { g.fillStyle = '#34481f'; g.fillRect(0, 0, w, h); const r = rand(77); for (let i = 0; i < 2600; i++) { const x = r() * w, y = r() * h, k = i / 2600; g.fillStyle = `hsl(${76 + r() * 34} ${34 + r() * 18}% ${17 + k * 24 + r() * 8}%)`; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) { if (x + dx < -9 || x + dx > w + 9 || y + dy < -9 || y + dy > h + 9) continue; g.save(); g.translate(x + dx, y + dy); g.rotate(r() * 7); g.beginPath(); g.ellipse(0, 0, 4 + r() * 4, 2.3 + r() * 1.6, 0, 0, 7); g.fill(); g.restore(); } } });
