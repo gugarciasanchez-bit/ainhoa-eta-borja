@@ -1,5 +1,5 @@
 // Calendario: fechas señaladas de 2027.
-// Para añadir una fecha, ponla en `dates` y su traducción en language.js.
+// Para añadir una fecha, ponla en `dates`.
 // Se muestran los meses de `shownMonths`, tengan o no alguna fecha.
 const year = 2027;
 const dates = [

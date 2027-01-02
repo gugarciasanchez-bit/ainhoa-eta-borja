@@ -88,18 +88,10 @@ function showInstallVideo() {
     buttons.forEach((button, index) => button.toggleAttribute('data-current', index === current));
   });
 
-  // El vídeo cambia de idioma con el resto de la página, sin perder el punto en el que iba.
-  function loadVideo() {
-    const name = `/videos/instalar/${version}-${document.documentElement.lang === 'eu' ? 'eu' : 'es'}`;
-    if (video.src.includes(name)) return;
-    const time = video.currentTime;
-    video.poster = `${name}.jpg?v=1`;
-    video.src = `${name}.mp4?v=1`;
-    if (time) video.addEventListener('loadedmetadata', () => { video.currentTime = time; }, {once: true});
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
-  }
-  loadVideo();
-  new MutationObserver(loadVideo).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  const name = `/videos/instalar/${version}-es`;
+  video.poster = `${name}.jpg?v=2`;
+  video.src = `${name}.mp4?v=2`;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
 }
 
 const previewMode = new URLSearchParams(location.search).has('vista-previa');
@@ -107,14 +99,13 @@ const previewMode = new URLSearchParams(location.search).has('vista-previa');
 if (!isMobile || isInstalled || previewMode || window.modo.activo) {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = '/style.css?v=160';
+  sheet.href = '/style.css?v=161';
   document.head.append(sheet);
   const shell = document.querySelector('#wedding').content.cloneNode(true);
   document.body.classList.remove('install');
   document.body.replaceChildren(shell);
-  window.applyWeddingLanguage?.();
   const appScript = document.createElement('script');
-  appScript.src = '/app.js?v=160';
+  appScript.src = '/app.js?v=161';
   document.body.append(appScript);
 } else {
   showInstallVideo();
@@ -170,9 +161,7 @@ if (isMobile) {
         ? Math.abs(window.orientation) === 90
         : landscape.matches;
     if (sideways && !notice.open) {
-      message.textContent = document.documentElement.lang === 'eu'
-        ? 'Jarri mugikorra bertikalean jarraitzeko.'
-        : 'Pon el móvil en vertical para continuar.';
+      message.textContent = 'Pon el móvil en vertical para continuar.';
       notice.showModal();
     } else if (!sideways && notice.open) {
       notice.close();

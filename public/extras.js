@@ -89,7 +89,7 @@ function renderRankedQuiz(root) {
   function question() {
     const index=answers.length;
     const entry=attempt.questions[index];
-    const current=entry[document.documentElement.lang==='eu'?'eu':'es'];
+    const current=entry.es;
     game.replaceChildren();
     const progress=document.createElement('p');
     progress.textContent=(index+1)+' / 10';

@@ -11,10 +11,13 @@ Web de la boda: https://www.ainhoaetaborja.es
 Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 `CLOUDFLARE_API_TOKEN` (permiso de cuenta Cloudflare Pages: Edit).
 
+## Idioma
+- La web está solo en castellano. El euskera se quitó el 2 de enero de 2027.
+
 ## Instalar la app
 
 - Quien abre la web desde el móvil ve un vídeo que enseña a instalarla (`showInstallVideo` en `public/entry.js`).
-  Se elige solo según el móvil: iPhone con iOS 27, con iOS 26 o anterior, y Android; en castellano o en euskera.
+  Se elige solo según el móvil: iPhone con iOS 27, con iOS 26 o anterior, y Android.
 - Los vídeos están en `public/videos/instalar/` y se generan con `herramientas/videos-instalar`
   (`npm install && npm run generar`; hacen falta Playwright y ffmpeg). Los textos están en `textos.js`.
 - Si cambia la duración de algún paso en `escena.js`, hay que actualizar los tiempos de `installVideos`
@@ -31,11 +34,10 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 
 ## Calendario
 - `public/calendario.js`: lista `dates` con las fechas señaladas de 2027. Se muestran de enero a julio (`shownMonths`).
-- Cada texto nuevo lleva su traducción en `public/language.js`.
 
 ## Privacidad
 - `public/privacidad.js`: ventana con el texto de privacidad, que se abre desde un enlace pequeño al final de Contacto y de Confirmar.
-- Cuenta lo que guarda `_worker.js`. Si se recoge algo nuevo, hay que añadirlo ahí (y en `language.js`). El ramo sale solo al publicarlo;
+- Cuenta lo que guarda `_worker.js`. Si se recoge algo nuevo, hay que añadirlo ahí. El ramo sale solo al publicarlo;
   el quiz (nombre y puntuación) hay que añadirlo cuando se publique.
 
 ## Extras y avisos
@@ -58,8 +60,8 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 
 ## Filtros
 - `public/reels.js` (`/reels`, en Extras): fotos verticales de 1080×1920; al entrar se abre la cámara. No salen del móvil.
-- `designs` son los textos de la boda, dibujados en un canvas: se escriben ahí en castellano y en euskera con `tr(es, eu)`, no en
-  `language.js`. Van entre y=250 y y=1580, porque Instagram tapa el resto de un reel con sus botones.
+- `designs` son los textos de la boda, dibujados en un canvas: se escriben ahí.
+  Van entre y=250 y y=1580, porque Instagram tapa el resto de un reel con sus botones.
 - `filters` son los filtros, con aspecto de carrete (grano, halo en las luces, luz que se cuela, negros lavados). Los aplica `createFilm`
   con WebGL, igual en directo que en la foto guardada. No se usa `ctx.filter`, que Safari no aplica.
 - La foto ocupa toda la pantalla. Un dedo desliza entre filtros, dos dedos mueven o amplían la foto y un toque esconde los botones.
@@ -82,7 +84,7 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   Si el móvil no puede con ella, sale la versión plana.
 
 ## El ramo
-- `public/ramo.js` (`/ramo`, en Extras): pantallas, controles y clasificación del juego. Los textos están en `language.js`.
+- `public/ramo.js` (`/ramo`, en Extras): pantallas, controles y clasificación del juego.
 - La escena en 3D y las reglas están en `herramientas/ramo-3d` (Three.js, licencia MIT). Se genera con `npm install && npm run generar`,
   que crea `public/ramo-3d.js`; después hay que subir su `?v=` en `ramo.js`.
   - `reglas.js`: puntos, ritmo y vidas. Si cambia el ritmo, hay que copiarlo en `ramoMaximo` (`_worker.js`), que descarta puntuaciones imposibles.

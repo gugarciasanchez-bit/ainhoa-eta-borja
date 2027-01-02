@@ -18,15 +18,12 @@ const filters = [
   {id: 'vintage', name: 'Vintage', exposure: 1.06, sat: 0, curve: .7, fade: [.085, .08, .07], shadow: [0, 0, 0], high: [1, .975, .925], halo: .15, leak: [0, 0, 0], soft: .45, vignette: .42, grain: .099},
 ];
 
-const eu = () => document.documentElement.lang === 'eu';
-const tr = (es, basque) => eu() ? basque : es;
-
 /* ---------- Diseños ---------- */
 function write(c, text, x, y, {size, font = display, weight = 400, color = ivory, spacing = 0, max = 860, stroke = 0}) {
   const set = () => { c.font = `${weight} ${size}px ${font}`; };
   const measure = () => [...text].reduce((sum, letter) => sum + c.measureText(letter).width + spacing, -spacing);
   set();
-  // El euskera suele ocupar más: la letra se encoge hasta caber.
+  // Si el texto no cabe, la letra se encoge.
   const width = spacing ? measure() : c.measureText(text).width;
   if (width > max) { size *= max / width; spacing *= max / width; set(); }
   c.fillStyle = color;
@@ -114,8 +111,8 @@ const designs = [
       c.restore();
     }
     star(c, W / 2, 1040, 22); star(c, W / 2 - 52, 1062, 11); star(c, W / 2 + 52, 1062, 11);
-    write(c, tr('Que no pare', 'Jarrai dezala'), W / 2, 1382, {size: 130, max: 820});
-    write(c, tr('la fiesta', 'festak'), W / 2, 1510, {size: 130, max: 820});
+    write(c, 'Que no pare', W / 2, 1382, {size: 130, max: 820});
+    write(c, 'la fiesta', W / 2, 1510, {size: 130, max: 820});
     write(c, `AINHOA & BORJA  ·  ${date}`, W / 2, 1572, {size: 26, font: body, weight: 600, spacing: 5, color: '#ecd6b3'});
   }},
   {id: 'logotipo', name: 'Logotipo', draw(c) {

@@ -1,10 +1,8 @@
 // Dibuja el vídeo: render(t) coloca toda la escena en el segundo t.
 const q = new URLSearchParams(location.search);
 const version = q.get('version') || 'iphone-27'; // iphone-27, iphone-26, iphone-18, android
-const idioma = q.get('idioma') || 'es';
-const T = TEXTOS[idioma];
+const T = TEXTOS;
 const android = version === 'android';
-document.documentElement.lang = idioma;
 const $ = s => document.querySelector(s);
 
 const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -28,10 +26,10 @@ const web = 'ainhoaetaborja.es';
 const icono = '/public/ab-192.png';
 
 const pagina = `<div class="pagina" style="padding-top:${android ? 124 : 78}px"><img class="logo" src="/public/logo-ab.png"><h2>Ainhoa &amp; Borja</h2>
-  <img class="foto" src="/public/historia/fotos/mar.webp"><p>${idioma === 'eu' ? '2027ko ekainaren 19a' : '19 de junio de 2027'}</p></div>`;
+  <img class="foto" src="/public/historia/fotos/mar.webp"><p>19 de junio de 2027</p></div>`;
 const inicio = `<div class="capa inicio" id="inicio" style="background-image:url(/public/historia/fotos/atardecer.webp)"><div class="rejilla">
   ${'<i></i>'.repeat(9)}<div class="ab" id="t-abrir"><img src="${icono}">A&amp;B</div>${'<i></i>'.repeat(2)}</div></div>
-  <div class="capa app" id="app"><img class="logo" src="/public/logo-ab.png"><img class="cap" src="capturas/app-${android ? 'android' : 'iphone'}-${idioma}.png"></div>`;
+  <div class="capa app" id="app"><img class="logo" src="/public/logo-ab.png"><img class="cap" src="capturas/app-${android ? 'android' : 'iphone'}.png"></div>`;
 
 const barraNueva = `<div class="barra"><div class="vidrio bola">${I.atras}</div>
   <div class="vidrio dir"><span class="ic" id="t-menu27" style="margin-left:-6px">${I.menu}</span>${web}<span>${I.recargar}</span></div>

@@ -1,5 +1,5 @@
 // Texto de privacidad: se abre desde un enlace pequeño en Contacto y en Confirmar.
-// Cuenta lo que guarda _worker.js: si se empieza a recoger algo nuevo, hay que añadirlo aquí y en language.js.
+// Cuenta lo que guarda _worker.js: si se empieza a recoger algo nuevo, hay que añadirlo aquí.
 const email = 'gu.garciasanchez@gmail.com';
 const datos = [
   ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o que te busquemos alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
