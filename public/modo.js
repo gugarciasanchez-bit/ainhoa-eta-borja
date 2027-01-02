@@ -4,7 +4,6 @@
   const ocultas = [
     {ruta: '/historia', nombre: 'Historia'},
     {ruta: '/calendario', nombre: 'Calendario'},
-    {ruta: '/ramo', nombre: 'El ramo'},
   ];
   // 'si': se ve todo. 'pausa': se ve como un invitado, sin tener que volver a escribir la clave.
   // Solo decide qué se enseña. Los datos de los invitados siguen pidiendo la clave de administración.
