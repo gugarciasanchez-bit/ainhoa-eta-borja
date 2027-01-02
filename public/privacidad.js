@@ -2,7 +2,7 @@
 // Cuenta lo que guarda _worker.js: si se empieza a recoger algo nuevo, hay que añadirlo aquí.
 const email = 'gu.garciasanchez@gmail.com';
 const datos = [
-  ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o que te busquemos alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
+  ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o ayuda para encontrar alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
   ['Cápsula del tiempo', 'Tu mensaje y tu nombre, para leerlo la noche antes de la boda.'],
   ['Galería', 'Las fotos que subas, el nombre que pongas y la hora en que se hicieron, para ordenarlas. Se publican al subirlas y las puede ver quien entre en la web; si quieres que quitemos alguna, escríbenos. No guardamos dónde se hicieron. También guardamos un código creado a partir de tu conexión, para evitar abusos.'],
   ['Notificaciones', 'Si las activas, la dirección que tu navegador nos da para enviártelas. Puedes quitarlas en los ajustes del móvil.'],
