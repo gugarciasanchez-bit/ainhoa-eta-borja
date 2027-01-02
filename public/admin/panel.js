@@ -1,5 +1,5 @@
 import {proximamente} from '/avisos.js?v=2';
-import {preparePhoto, photoForm} from '/galeria.js?v=2';
+import {preparePhoto, photoForm} from '/galeria.js?v=3';
 
 const element = id => document.getElementById(id);
 const login = element('login');
@@ -12,7 +12,6 @@ confirm.setAttribute('aria-labelledby','confirm-title');
 const sheetURL = 'https://docs.google.com/spreadsheets/d/1JlZ4m5YerjO337q-ZdM2u3yqN8_Kaz3KrWWe5s1fl2o/edit';
 const titles = {overview:'Resumen de la boda',confirmations:'Confirmaciones de asistencia',gallery:'Galería',notifications:'Avisos a invitados',capsula:'Cápsula del tiempo'};
 const comingSoon = {galeria:['Galería','/galeria'], quiz:['¿Cuánto nos conoces?','/cuanto-nos-conoces']};
-let galleryState = 'pendiente';
 const madrid = ms => new Date(ms).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium',timeStyle:'short'});
 const fold = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 let key = sessionStorage.getItem('wedding-admin-key') || '';
@@ -264,13 +263,7 @@ function renderAdminGallery(data, append) {
   if (!append) {
     const bar = document.createElement('section');
     bar.className = 'admin-gallery-bar';
-    const tabs = document.createElement('div');
-    tabs.className = 'admin-tabs';
-    for (const [value, label] of [['pendiente', `Por revisar (${data.pendientes})`], ['aprobada', `Publicadas (${data.publicadas})`]]) {
-      const tab = button(label, () => { galleryState = value; load('gallery'); });
-      tab.setAttribute('aria-pressed', String(galleryState === value));
-      tabs.append(tab);
-    }
+    const summary = text('p', `${data.total} ${data.total === 1 ? 'foto publicada' : 'fotos publicadas'} · ${Math.round(data.ocupado * 100)} % del espacio ocupado. Las fotos se publican al subirlas; aquí puedes eliminar las que no quieras.`);
     const file = document.createElement('input');
     file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
     const upload = button('Subir fotos del fotógrafo', () => file.click());
@@ -290,14 +283,15 @@ function renderAdminGallery(data, append) {
         } catch {}
       }
       upload.disabled = false;
-      progress.textContent = `${ok} de ${files.length} fotos publicadas en «Del fotógrafo».`;
-      if (galleryState === 'aprobada') load('gallery');
+      const result = `${ok} de ${files.length} fotos publicadas en «Del fotógrafo».`;
+      progress.textContent = result;
+      if (ok) { await load('gallery'); status.textContent = result; }
     };
-    bar.append(tabs, upload, file, progress);
+    bar.append(summary, upload, file, progress);
     items.append(bar);
   }
   if (!data.items.length && !append) {
-    items.append(text('p', galleryState === 'pendiente' ? 'No hay fotos pendientes de revisar.' : 'Todavía no hay fotos publicadas.'));
+    items.append(text('p', 'Todavía no hay fotos publicadas.'));
     return;
   }
   for (const item of data.items) {
@@ -316,17 +310,8 @@ function renderAdminGallery(data, append) {
       try { await request(`galeria/${item.id}`, 'DELETE'); card.remove(); status.textContent = 'Foto eliminada.'; }
       catch { status.textContent = 'No se ha podido eliminar la foto.'; }
     };
-    if (item.origen !== 'oficial' && galleryState === 'pendiente') {
-      actions.append(button('Publicar', async event => {
-        event.currentTarget.disabled = true;
-        const control = event.currentTarget;
-        try { await request(`galeria/${item.id}`, 'POST', {}); card.remove(); status.textContent = 'Foto publicada.'; }
-        catch { status.textContent = 'No se ha podido publicar.'; control.disabled = false; }
-      }), button('Rechazar', event => remove(event, 'La foto se borrará y no se publicará.'), 'danger'));
-    } else {
-      actions.append(button('Eliminar', event => remove(event, 'La foto dejará de verse en la galería y se borrará.'), 'danger'));
-    }
-    card.append(img, text('h3', item.nombre), text('p', (item.origen === 'oficial' ? 'Fotógrafo · ' : '') + madrid(item.creada)), actions);
+    actions.append(button('Eliminar', event => remove(event, 'La foto dejará de verse en la galería y se borrará.'), 'danger'));
+    card.append(img, text('h3', item.nombre), text('p', (item.origen === 'oficial' ? 'Fotógrafo' : item.apartado === 'pasado' ? 'Fotos del pasado' : 'La boda') + ' · Subida: ' + madrid(item.creada)), actions);
     items.append(card);
   }
 }
@@ -514,7 +499,7 @@ async function load(section, append = false) {
   status.textContent = 'Cargando…';
   try {
     const path = section === 'notifications' ? 'overview'
-      : section === 'gallery' ? 'galeria?' + new URLSearchParams({estado: galleryState, ...(append && cursor ? {antes: cursor} : {})})
+      : section === 'gallery' ? 'galeria' + (append && cursor ? '?antes=' + cursor : '')
       : section;
     const data = await (await request(path)).json();
     if (current !== generation) return;

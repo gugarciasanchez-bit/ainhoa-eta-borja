@@ -388,9 +388,13 @@ async function runProgramados(request, env) {
   return pushReply({ ok: true, more: pending > 0 });
 }
 
-// Galería: fotos de invitados (con moderación) y fotos oficiales
+// Galería: fotos de invitados y del fotógrafo. Se publican al subirlas; desde el panel se pueden eliminar.
 var galeriaReady = false;
-var galeriaLimits = { foto: 700000, mini: 90000, pagina: 36, porHora: 40 };
+// porHora es por conexión, y en la finca muchos invitados pueden compartir la misma.
+// La galería comparte base de datos (500 MB) con las confirmaciones: al llegar a baseLlena no admite más fotos.
+var galeriaLimits = { foto: 700000, mini: 90000, porHora: 500, lista: 5000, baseLlena: 450e6 };
+// Lo que se hizo en este rato es «La boda». Lo anterior, o lo que se sube antes, es «Fotos del pasado».
+var galeriaBoda = { inicio: Date.parse("2027-06-19T00:00:00+02:00"), fin: Date.parse("2027-06-20T12:00:00+02:00") };
 var galeriaReply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 async function ensureGaleriaTable(db) {
   if (galeriaReady) return;
@@ -399,8 +403,20 @@ async function ensureGaleriaTable(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL, origen TEXT NOT NULL DEFAULT 'invitado',
       estado TEXT NOT NULL DEFAULT 'pendiente', ancho INTEGER NOT NULL, alto INTEGER NOT NULL,
       foto BLOB NOT NULL, mini BLOB NOT NULL, ip TEXT, creada INTEGER NOT NULL, revisada INTEGER)`),
-    db.prepare("CREATE INDEX IF NOT EXISTS galeria_estado ON galeria_fotos(estado, id)")
+    db.prepare("CREATE INDEX IF NOT EXISTS galeria_estado ON galeria_fotos(estado, id)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS galeria_ip ON galeria_fotos(ip, creada)")
   ]);
+  const { results } = await db.prepare("SELECT name FROM pragma_table_info('galeria_fotos')").all();
+  const columns = new Set(results.map((column) => column.name));
+  for (const [name, type] of [["hecha", "INTEGER"], ["apartado", "TEXT NOT NULL DEFAULT 'boda'"]]) {
+    if (columns.has(name)) continue;
+    // Si otra petición la ha añadido a la vez, no pasa nada.
+    await db.prepare(`ALTER TABLE galeria_fotos ADD COLUMN ${name} ${type}`).run().catch((error) => {
+      if (!/duplicate column/i.test(String(error))) throw error;
+    });
+  }
+  // Tiene todo lo que pide la lista, para no leer las fotos enteras.
+  await db.prepare("CREATE INDEX IF NOT EXISTS galeria_lista ON galeria_fotos(estado, id, origen, apartado, nombre, ancho, alto, hecha, creada)").run();
   galeriaReady = true;
 }
 function isJPEGBytes(bytes) {
@@ -424,7 +440,28 @@ async function readGaleriaUpload(request) {
   const fotoBytes = new Uint8Array(await foto.arrayBuffer());
   const miniBytes = new Uint8Array(await mini.arrayBuffer());
   if (!isJPEGBytes(fotoBytes) || !isJPEGBytes(miniBytes)) return null;
-  return { nombre, ancho, alto, fotoBytes, miniBytes };
+  // La hora de la cámara. Si la foto no la trae (WhatsApp la quita), la del archivo, salvo que sea posterior a la boda:
+  // entonces solo dice cuándo se guardó.
+  const instant = (name) => {
+    const value = Number(form.get(name));
+    return Number.isSafeInteger(value) && value > 0 && value < Date.now() + 864e5 ? value : null;
+  };
+  const archivo = instant("archivo");
+  const hecha = instant("hecha") ?? (archivo && archivo < galeriaBoda.fin ? archivo : null);
+  const pasado = Date.now() < galeriaBoda.inicio || (hecha ? hecha < galeriaBoda.inicio : form.get("apartado") === "pasado");
+  return { nombre, ancho, alto, hecha, apartado: pasado ? "pasado" : "boda", fotoBytes, miniBytes };
+}
+// La lista se guarda unos segundos para que muchos móviles a la vez no agoten la base de datos.
+var galeriaListaKey = (url) => new Request(new URL("/api/galeria", url.origin));
+async function galeriaLista(url, db) {
+  const key = galeriaListaKey(url);
+  const saved = await caches.default.match(key);
+  if (saved) return galeriaReply(await saved.json());
+  const { results } = await db.prepare(`SELECT id,nombre,origen,apartado,ancho,alto,hecha FROM galeria_fotos INDEXED BY galeria_lista
+    WHERE estado='aprobada' ORDER BY id DESC LIMIT ?`).bind(galeriaLimits.lista).all();
+  const data = { fotos: results, boda: galeriaBoda };
+  await caches.default.put(key, Response.json(data, { headers: { "Cache-Control": "public, max-age=20" } }));
+  return galeriaReply(data);
 }
 async function ipKey(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "local";
@@ -434,35 +471,35 @@ async function ipKey(request) {
 function galeriaImage(row, kind, cache) {
   return new Response(blobBytes(row[kind]), { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": cache } });
 }
+async function saveGaleriaFoto(db, url, upload, origen, ip) {
+  const now = Date.now();
+  await db.prepare(`INSERT INTO galeria_fotos (nombre,origen,estado,ancho,alto,foto,mini,ip,creada,revisada,hecha,apartado) VALUES (?,?,'aprobada',?,?,?,?,?,?,?,?,?)`)
+    .bind(upload.nombre, origen, upload.ancho, upload.alto, upload.fotoBytes, upload.miniBytes, ip, now, now, upload.hecha, upload.apartado).run();
+  await caches.default.delete(galeriaListaKey(url));
+}
 async function galeria(request, url, env) {
   const db = env.DB;
   const route = url.pathname.slice("/api/galeria".length);
   try {
     await ensureGaleriaTable(db);
     if ((route === "" || route === "/") && request.method === "GET") {
-      const before = Number(url.searchParams.get("antes") || Number.MAX_SAFE_INTEGER);
-      const origen = url.searchParams.get("origen") === "oficial" ? "oficial" : "invitado";
-      if (!Number.isSafeInteger(before)) return galeriaReply({ ok: false }, 400);
-      const { results } = await db.prepare(`SELECT id,nombre,ancho,alto FROM galeria_fotos
-        WHERE estado='aprobada' AND origen=? AND id<? ORDER BY id DESC LIMIT ?`).bind(origen, before, galeriaLimits.pagina + 1).all();
-      const oficiales = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE estado='aprobada' AND origen='oficial'").first("n");
-      return galeriaReply({ fotos: results.slice(0, galeriaLimits.pagina), mas: results.length > galeriaLimits.pagina, oficiales });
+      return await galeriaLista(url, db);
     }
     const image = route.match(/^\/(\d{1,12})\/(foto|mini)$/);
     if (image && request.method === "GET") {
       const row = await db.prepare(`SELECT ${image[2]} FROM galeria_fotos WHERE id=? AND estado='aprobada'`).bind(Number(image[1])).first();
-      return row ? galeriaImage(row, image[2], "public, max-age=86400") : galeriaReply({ ok: false }, 404);
+      return row ? galeriaImage(row, image[2], "public, max-age=2592000") : galeriaReply({ ok: false }, 404);
     }
     if ((route === "" || route === "/") && request.method === "POST") {
       if (request.headers.get("Origin") !== url.origin) return galeriaReply({ ok: false }, 403);
       const upload = await readGaleriaUpload(request);
       if (!upload || !upload.nombre) return galeriaReply({ ok: false }, 400);
       const ip = await ipKey(request);
-      const recent = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE ip=? AND creada>?").bind(ip, Date.now() - 3600000).first("n");
-      if (recent >= galeriaLimits.porHora) return galeriaReply({ ok: false }, 429);
-      await db.prepare(`INSERT INTO galeria_fotos (nombre,origen,estado,ancho,alto,foto,mini,ip,creada) VALUES (?,?,?,?,?,?,?,?,?)`)
-        .bind(upload.nombre, "invitado", "pendiente", upload.ancho, upload.alto, upload.fotoBytes, upload.miniBytes, ip, Date.now()).run();
-      return galeriaReply({ ok: true, estado: "pendiente" }, 201);
+      const recent = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE ip=? AND creada>?").bind(ip, Date.now() - 3600000).all();
+      if (recent.results[0].n >= galeriaLimits.porHora) return galeriaReply({ ok: false }, 429);
+      if (recent.meta?.size_after > galeriaLimits.baseLlena) return galeriaReply({ ok: false }, 507);
+      await saveGaleriaFoto(db, url, upload, "invitado", ip);
+      return galeriaReply({ ok: true, apartado: upload.apartado }, 201);
     }
     return galeriaReply({ ok: false }, 404);
   } catch (error) {
@@ -473,17 +510,16 @@ async function adminGaleria(request, url, env, path) {
   const db = env.DB;
   await ensureGaleriaTable(db);
   if (path === "galeria" && request.method === "GET") {
-    const estado = url.searchParams.get("estado") === "aprobada" ? "aprobada" : "pendiente";
     const before = Number(url.searchParams.get("antes") || Number.MAX_SAFE_INTEGER);
-    const { results } = await db.prepare(`SELECT id,nombre,origen,ancho,alto,creada FROM galeria_fotos WHERE estado=? AND id<? ORDER BY id DESC LIMIT 49`).bind(estado, before).all();
-    const counts = await db.prepare(`SELECT SUM(estado='pendiente') AS pendientes, SUM(estado='aprobada') AS publicadas FROM galeria_fotos`).first();
-    return reply2({ items: results.slice(0, 48), more: results.length > 48, pendientes: counts.pendientes || 0, publicadas: counts.publicadas || 0 });
+    const { results, meta } = await db.prepare(`SELECT id,nombre,origen,apartado,ancho,alto,hecha,creada FROM galeria_fotos INDEXED BY galeria_lista
+      WHERE estado='aprobada' AND id<? ORDER BY id DESC LIMIT 49`).bind(before).all();
+    const total = await db.prepare("SELECT COUNT(*) AS n FROM galeria_fotos WHERE estado='aprobada'").first("n");
+    return reply2({ items: results.slice(0, 48), more: results.length > 48, total, ocupado: meta?.size_after / galeriaLimits.baseLlena || 0 });
   }
   if (path === "galeria" && request.method === "POST") {
     const upload = await readGaleriaUpload(request);
     if (!upload) return reply2({ ok: false }, 400);
-    await db.prepare(`INSERT INTO galeria_fotos (nombre,origen,estado,ancho,alto,foto,mini,creada,revisada) VALUES (?,?,?,?,?,?,?,?,?)`)
-      .bind(upload.nombre || "Fotógrafo", "oficial", "aprobada", upload.ancho, upload.alto, upload.fotoBytes, upload.miniBytes, Date.now(), Date.now()).run();
+    await saveGaleriaFoto(db, url, { ...upload, nombre: upload.nombre || "Fotógrafo" }, "oficial", null);
     return reply2({ ok: true }, 201);
   }
   const one = path.match(/^galeria\/(\d{1,12})(?:\/(mini|foto))?$/);
@@ -493,12 +529,9 @@ async function adminGaleria(request, url, env, path) {
     const row = await db.prepare(`SELECT ${one[2]} FROM galeria_fotos WHERE id=?`).bind(id).first();
     return row ? galeriaImage(row, one[2], "private, max-age=3600") : reply2({ ok: false }, 404);
   }
-  if (!one[2] && request.method === "POST") {
-    const row = await db.prepare("UPDATE galeria_fotos SET estado='aprobada', revisada=? WHERE id=? RETURNING id").bind(Date.now(), id).first();
-    return reply2({ ok: !!row }, row ? 200 : 404);
-  }
   if (!one[2] && request.method === "DELETE") {
     const row = await db.prepare("DELETE FROM galeria_fotos WHERE id=? RETURNING id").bind(id).first();
+    await caches.default.delete(galeriaListaKey(url));
     return reply2({ ok: !!row }, row ? 200 : 404);
   }
   return null;

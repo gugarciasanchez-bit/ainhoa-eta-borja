@@ -4,7 +4,7 @@ const email = 'gu.garciasanchez@gmail.com';
 const datos = [
   ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o que te busquemos alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
   ['Cápsula del tiempo', 'Tu mensaje y tu nombre, para leerlo la noche antes de la boda.'],
-  ['Galería', 'Las fotos que subas y el nombre que pongas. No se publican hasta que las revisamos. También guardamos un código creado a partir de tu conexión, para evitar abusos.'],
+  ['Galería', 'Las fotos que subas, el nombre que pongas y la hora en que se hicieron, para ordenarlas. Se publican al subirlas y las puede ver quien entre en la web; si quieres que quitemos alguna, escríbenos. No guardamos dónde se hicieron. También guardamos un código creado a partir de tu conexión, para evitar abusos.'],
   ['Notificaciones', 'Si las activas, la dirección que tu navegador nos da para enviártelas. Puedes quitarlas en los ajustes del móvil.'],
 ];
 

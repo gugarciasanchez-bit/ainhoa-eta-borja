@@ -126,9 +126,7 @@ main:has(#panel:not([hidden])) { padding-bottom: calc(7rem + env(safe-area-inset
 .admin-preview p { margin: 0 0 .7rem; }
 .admin-link-button { display: inline-block; padding: .55rem .9rem; border-radius: .5rem; background: #254637; color: white; text-decoration: none; font-weight: 600; }
 .admin-gallery-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.admin-gallery-bar [role=status] { flex-basis: 100%; margin: 0; }
-.admin-tabs { display: flex; gap: .4rem; margin-right: auto; }
-.admin-tabs button[aria-pressed=true] { background: #254637; color: white; }
+.admin-gallery-bar p { flex-basis: 100%; margin: 0; }
 .admin-photo { display: grid; gap: .35rem; align-content: start; background: #fffefa; border: 1px solid #cbd6cc; padding: .6rem; }
 .admin-photo img { width: 100%; height: auto; max-height: 22rem; object-fit: cover; background: #e8ece6; border-radius: .3rem; }
 .admin-photo h3 { margin: .2rem 0 0; font-size: 1rem; }

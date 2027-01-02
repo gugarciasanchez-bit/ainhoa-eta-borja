@@ -42,7 +42,7 @@ export function renderExtras(root, view) {
   if (view === 'gallery') {
     if (proximamente.includes('galeria') && !preview()) return renderComingSoon(root, 'galeria', 'NUESTROS MOMENTOS', 'Galería');
     root.textContent = 'Cargando…';
-    import('/galeria.js?v=2').then(({renderGallery}) => {
+    import('/galeria.js?v=3').then(({renderGallery}) => {
       if (root.isConnected) renderGallery(root, {heading, back, preview: proximamente.includes('galeria')});
     }).catch(() => { if (root.isConnected) root.textContent = 'No hemos podido abrir la galería.'; });
     return;

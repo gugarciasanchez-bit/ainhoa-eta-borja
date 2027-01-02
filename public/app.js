@@ -217,7 +217,7 @@ if(i===5 || i===8 || i===9 || i===11){
   extrasView.className = 'extras-view';
   app.replaceChildren(extrasView);
   const view = {5:'menu', 8:'quiz', 9:'gallery', 11:'capsule'}[i];
-  import('/extras.js?v=36').then(({renderExtras})=>{
+  import('/extras.js?v=37').then(({renderExtras})=>{
     if(extrasView.isConnected) renderExtras(extrasView,view);
   }).catch(()=>{
     if(extrasView.isConnected) extrasView.textContent='No hemos podido abrir Extras.';
@@ -317,7 +317,7 @@ const privacyLink = '<p class="privacy-link"><a href="#privacidad" role="button"
 document.addEventListener('click', event => {
   if (!event.target.closest('[data-privacy]')) return;
   event.preventDefault();
-  import('/privacidad.js?v=3').then(({openPrivacy}) => openPrivacy()).catch(() => {});
+  import('/privacidad.js?v=4').then(({openPrivacy}) => openPrivacy()).catch(() => {});
 });
 
 const attendanceForm = `
