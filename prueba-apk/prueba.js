@@ -8,13 +8,16 @@ const top=()=>sh("dumpsys activity activities | grep -E 'mResumedActivity|topRes
 (async()=>{
  log('instalar',execSync('adb install -r ../herramientas/apk/salida/pruebas.apk').toString().trim());
  sh(`pm grant ${PKG} android.permission.CAMERA`);if(api<29)sh(`pm grant ${PKG} android.permission.WRITE_EXTERNAL_STORAGE`);
+ for(let i=0;i<30;i++){if(/ 0% packet loss/.test(sh('ping -c 1 -W 2 www.ainhoaetaborja.es'))){log('red tras',i);break}await wait(2000)}
+ log('red',sh('ping -c 1 -W 2 www.ainhoaetaborja.es').slice(0,200));
  sh(`am start -W -n ${PKG}/.Principal`);await wait(12000);shot('inicio');
+ log('errores web',sh('logcat -d -s chromium cr_WebView').slice(-800));
  const [d]=await _android.devices();d.setDefaultTimeout(40000);
- const w=await d.webView({pkg:PKG});const p=await w.page();p.setDefaultTimeout(20000);
+ const w=await d.webView({pkg:PKG});let real=await w.page();const p={evaluate:async(f,a)=>{if(real.isClosed()){real=await (await d.webView({pkg:PKG})).page()}return real.evaluate(f,a)}};
  const step=async(name,f)=>{try{log(name,JSON.stringify(await f()))}catch(e){log(name,'FALLO',e.message.split('\n')[0])}shot(name)};
  const go=async u=>{await p.evaluate(u=>{location.href=u},u).catch(()=>{});await wait(6000)};
  const back=()=>sh('input keyevent 4');
- await step('web',()=>p.evaluate(()=>({ua:navigator.userAgent,app:!!document.querySelector('#app'),h:innerHeight,w:innerWidth,share:typeof navigator.share,path:location.pathname})));
+ await step('web',()=>p.evaluate(()=>({ua:navigator.userAgent,app:!!document.querySelector('#app'),h:innerHeight,w:innerWidth,share:typeof navigator.share,path:location.href})));
  await step('fotomaton-camara',async()=>{await go('/fotomaton');return p.evaluate(async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:true});const r=s.getVideoTracks()[0].label;s.getTracks().forEach(t=>t.stop());return 'camara ok '+r}catch(e){return e.name+' '+e.message}})});
  const save=(big)=>p.evaluate(async big=>{const c=document.createElement('canvas');c.width=c.height=big;const x=c.getContext('2d');const im=x.createImageData(big,big);for(let i=0;i<im.data.length;i++)im.data[i]=i%4==3?255:Math.random()*255;x.putImageData(im,0,0);const b=await new Promise(r=>c.toBlob(r,'image/png'));window._b=b;const a=document.createElement('a');a.download='prueba-'+big+'.png';a.href=URL.createObjectURL(b);document.body.append(a);a.click();a.remove();return b.size},big);
  await step('guardar',async()=>{const s=await save(1600);await wait(5000);return [s,sh("content query --uri content://media/external/images/media --projection _display_name:_size:_data")]});
