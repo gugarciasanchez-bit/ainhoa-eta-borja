@@ -2,7 +2,7 @@
 // Cuenta lo que guarda _worker.js: si se empieza a recoger algo nuevo, hay que añadirlo aquí y en language.js.
 const email = 'gu.garciasanchez@gmail.com';
 const datos = [
-  ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
+  ['Tu confirmación', 'Nombre, teléfono, de dónde vienes, si necesitas autobús o que te busquemos alojamiento, alergias o dieta y lo que nos quieras contar. Lo usamos solo para organizar la boda.'],
   ['Cápsula del tiempo', 'Tu mensaje y tu nombre, para leerlo la noche antes de la boda.'],
   ['Galería', 'Las fotos que subas y el nombre que pongas. No se publican hasta que las revisamos. También guardamos un código creado a partir de tu conexión, para evitar abusos.'],
   // El ramo está oculto a los invitados (modo.js): su línea sale sola cuando se publique.
