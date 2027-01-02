@@ -10,13 +10,15 @@ line=[xy(E[0][0])]+[xy(e[1]) for e in E]
 x0,y0=line[0];line=[(x0,y0+70-i*10) for i in range(7)]+line      # salida: 70 m antes, en Kareaga Goikoa
 ax,ay=np.subtract(line[-1],line[-8]);am=math.hypot(ax,ay);bx,by=line[-1];line+=[(bx+ax/am*t,by+ay/am*t) for t in range(10,131,10)]   # patio del caserío
 P=np.array(line);seg=np.hypot(*np.diff(P,axis=0).T);keep=np.r_[True,seg>1e-6];P=P[keep];S=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]
+SAL,GIRO=12150,15440       # entre estos dos puntos la carretera real rodea Amorebieta: se resume en una curva a la izquierda
 # nombre, final en metros reales, escala del largo, media anchura, radio minimo
 Z=[('kareaga',78,1,6.5,16),('arizgoiti',405,1,6,18),('bares',706,1,4.8,18),('lehendakari',960,1,6,24),('ariz',1168,1,6,30),
- ('enlace',2336,.42,6,45),('a8',11829,.155,10.5,170),('salida',15482,.22,6.5,42),('subida',16701,.5,6.5,90),
- ('autzagane',18587,.66,5,30),('bi635',19839,.38,6,70),('bosque',S[-1]-165,.9,4.2,30),('finca',S[-1],1,8,60)]
+ ('enlace',2336,.42,6,45),('a8',11828,.155,10.5,170),('salida',SAL,.5,6.5,46),('subida',17111,.5,7.5,90),
+ ('tunel',18587,.2,7,200),('desvio',19315,.4,5.5,34),('bosque',S[-1]-165,.9,4.2,30),('finca',S[-1],1,8,60)]
 real=np.arange(0,S[-1],1.0);fac=np.zeros(len(real));zon=np.zeros(len(real),int);a=0
 for i,(n,e,f,w,r) in enumerate(Z):
     m=(real>=a)&(real<=e);fac[m]=f;zon[m]=i;a=e
+fac[(real>SAL-40)&(real<GIRO)]=.0015
 ker=np.exp(-np.linspace(-2,2,61)**2);ker/=ker.sum()
 fs=np.convolve(np.pad(fac,30,'edge'),ker,'valid');g=np.r_[0,np.cumsum(fs)[:-1]]
 pos=np.c_[np.interp(real,S,P[:,0]),np.interp(real,S,P[:,1])]
@@ -25,6 +27,7 @@ dx=np.gradient(pos[:,0]);dy=np.gradient(pos[:,1]);th=np.unwrap(np.arctan2(dy,dx)
 k2=np.ones(9)/9;th=np.convolve(np.pad(th,4,'edge'),k2,'valid')
 T=np.interp(rs,real,th);zi=np.array([zon[min(int(r),len(zon)-1)] for r in rs])
 k=np.diff(T,append=T[-1])/ST;lim=np.array([1/Z[i][4] for i in zi])
+bq=np.where(zi==11)[0];k[bq[0]+45:bq[-1]-20]*=.06           # el camino de arboles va en linea recta
 for _ in range(6000):
     s=np.convolve(np.pad(k,1,'edge'),[.25,.5,.25],'valid')
     over=np.abs(k)>lim*.97
@@ -63,7 +66,7 @@ H=dem(RX,RY,14)
 def sm(a,n):
     w=np.hanning(n*2+3)[1:-1];w/=w.sum();return np.convolve(np.pad(a,n,'edge'),w,'valid')
 base=sm(H,30);gr=np.gradient(base)/ST
-gm=np.array([{'a8':.035,'enlace':.05}.get(Z[i][0],.09) for i in zi]);gr=sm(np.clip(gr*.75,-gm,gm),25)
+gm=np.array([{'a8':.035,'enlace':.05,'salida':.05,'tunel':.02}.get(Z[i][0],.09) for i in zi]);gr=sm(np.clip(gr*.75,-gm,gm),25)
 Hg=base[0]+np.r_[0,np.cumsum(gr)[:-1]]*ST
 OFF=[-170,-90,-45,-20,20,45,90,170];sd=[]
 nx,ny=-np.sin(RT),np.cos(RT)             # izquierda positiva
@@ -133,7 +136,12 @@ for i in range(0,len(X),200):
     h0=H[i]+2;rot=T[i]-RT[i];A=az[:,None]-rot
     e=np.degrees(np.arctan((dem(RX[i]+np.cos(A)*ds,RY[i]+np.sin(A)*ds,11)-h0)/ds)).max(1);SK.append([round(float(v),1) for v in np.clip(e,.3,18)])
 r1=lambda a,n=1:[round(float(v),n) for v in a]
-O=dict(paso=ST,zonas=[[z[0],round(float(gs[zi==i].min()))] for i,z in enumerate(Z)],x=r1(X[::2]),y=r1(Y[::2]),h=r1(Hg[::2]),w=r1(half[::2]),off=OFF,lado=[r1(r[::5],0) for r in sd],suelo=cov,casas=B,montes=SK)
+# lugares reales: metro del recorrido y lado (izquierda positiva)
+HIT=dict(hospital=(-2.81787,43.22352),repsol=(-2.72937,43.22945),basoa=(-2.88589,43.23656),estrellas=(-2.87961,43.23575),social=(-2.8893,43.23504),iglesia=(-2.8887,43.23568),ayuntamiento=(-2.8915,43.2353),caserio=(-2.71031,43.24934));hi={}
+for n,p in HIT.items():
+    px,py=xy(p);d=np.hypot(RX-px,RY-py);i=int(d.argmin());hi[n]=[round(float(gs[i])),round(float((px-RX[i])*nx[i]+(py-RY[i])*ny[i]))]
+print(hi)
+O=dict(hitos=hi,paso=ST,zonas=[[z[0],round(float(gs[zi==i].min()))] for i,z in enumerate(Z)],x=r1(X[::2]),y=r1(Y[::2]),h=r1(Hg[::2]),w=r1(half[::2]),off=OFF,lado=[r1(r[::5],0) for r in sd],suelo=cov,casas=B,montes=SK)
 O['lado']=[[int(v) for v in r] for r in O['lado']]
 open(sys.argv[2],'w').write('// Generado con datos.py. Mapa: © colaboradores de OpenStreetMap y Overture Maps (ODbL). Relieve: Terrain Tiles (Mapzen).\nexport default '+json.dumps(O,separators=(',',':'))+';\n')
 print(O['zonas'],'alt',round(Hg.min()),round(Hg.max()),round(Hg[-1]),os.path.getsize(sys.argv[2]))

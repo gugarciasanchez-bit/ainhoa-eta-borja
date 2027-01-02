@@ -80,14 +80,18 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
 
 ## La carrera
-- `public/carrera.js` (`/carrera`, en Extras): pantallas, controles y mejor tiempo, que se guarda solo en el móvil. Oculta a los invitados (`public/modo.js`).
+- `public/carrera.js` (`/carrera`, en Extras): pantallas, controles y récord de puntos, que se guarda solo en el móvil. Oculta a los invitados (`public/modo.js`).
 - El juego en 3D está en `herramientas/carrera-3d` (Three.js, licencia MIT). Se genera con `npm install && npm run generar`, que crea
   `public/carrera-3d.js`; después hay que subir su `?v=` en `carrera.js` y el de `carrera.js` en `app.js`.
   - `datos.js`: el recorrido real, con sus curvas, edificios, arbolado y montes. Sale de Overture Maps / OpenStreetMap (licencia ODbL: no quitar
     la mención de la pantalla de inicio) y del relieve de Terrain Tiles. Se rehace con `descargar.py`, `ruta.py` y `datos.py`.
     Los tramos y cuánto se acorta cada uno están en `Z` (`datos.py`); la A-8 es la que más se acorta.
-  - `pista.js`: posición y terreno. `mundo.js`: paisaje y monumentos. `caserio.js`, `personas.js` y `coches.js`: los modelos.
-  - `reglas.js`: conducción, rivales, tráfico y turbo. `escena.js`: cámara, luz y fotogramas. Si el móvil va lento, baja la resolución solo.
+  - `pista.js`: posición y terreno. `mundo.js`: paisaje. `monumentos.js`: ayuntamiento, Social Antzokia, San Pedro, Kafe Basoa, puente de Ariz,
+    Bar 5 Estrellas, hospital, Repsol y túnel. `caserio.js` y `coches.js`: los demás modelos.
+  - `figura.js`: el esqueleto y cómo se mueve. `personas.js`: Ainhoa, Borja y Lea. `publico.js`: el público (detallado cerca, sencillo lejos).
+  - `recogidas.js`: pañuelos (50 puntos) y corazones (250). La puntuación final se calcula en `score` (`reglas.js`): recogidas + tiempo + puesto.
+  - `luz.js`: el acabado (oclusión ambiental, resplandor, bruma y color), con cuatro niveles (`LEVELS`), del móvil sencillo al ordenador
+  - `reglas.js`: conducción, rivales, tráfico y turbo. `escena.js`: cámara, luz y fotogramas. Si el móvil va lento, baja solo la resolución y luego el nivel.
 
 ## Cápsula del tiempo
 - `public/capsula.js`: cada invitado deja un mensaje privado de hasta 1.500 caracteres. Hace falta haber rellenado

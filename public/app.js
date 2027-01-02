@@ -253,7 +253,7 @@ if(i===12){
 if(i===13){
   const stage=document.createElement('div');
   app.replaceChildren(stage);
-  import('/carrera.js?v=1').then(({renderCarrera})=>{
+  import('/carrera.js?v=2').then(({renderCarrera})=>{
     if(stage.isConnected) renderCarrera(stage);
   }).catch(()=>{
     if(stage.isConnected) stage.textContent='No hemos podido abrir la carrera.';
