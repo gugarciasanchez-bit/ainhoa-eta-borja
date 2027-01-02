@@ -91,7 +91,10 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
   - `karts.js`: los diez karts con su piloto; corren los diez a la vez y se elige uno en la salida.
   - `relieve.js`: saca el relieve de cada textura y añade manchas y desgaste. `detalle.js`: hierba, flores, rocas, vallas, bancos y terrazas.
   - `figura.js`: el esqueleto y cómo se mueve. `personas.js`: Ainhoa y Borja, de novios, y Lea. No hay más gente en el recorrido (lo pidió Borja).
-  - `recogidas.js`: pañuelos (50 puntos) y corazones (250). La puntuación final se calcula en `score` (`reglas.js`): recogidas + tiempo + puesto.
+  - `objetos.js`: los corazones (100 puntos), los regalos y los ocho objetos que llevan dentro, con su icono. Cómo actúan y qué toca según el puesto
+    está en `reglas.js`, junto a la conducción (derrape con acelerón, salida rápida) y la puntuación (`score`): corazones + aciertos + tiempo + puesto.
+  - Siempre en apaisado: si el móvil está de pie, `carrera.js` gira toda la pantalla con CSS (clase `girada`). Mando a la izquierda y pedales a la derecha;
+    en ordenador, flechas, espacio (derrape) y E (objeto).
   - `luz.js`: el acabado (oclusión ambiental, resplandor, bruma, color y desenfoque de velocidad; los karts llevan alfa 0 para salir nítidos), con cuatro niveles (`LEVELS`), del móvil sencillo al ordenador
   - `reglas.js`: conducción, rivales, tráfico y turbo. `escena.js`: cámara, luz y fotogramas. Si el móvil va lento, baja solo la resolución y luego el nivel.
 

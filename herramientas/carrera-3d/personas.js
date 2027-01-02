@@ -132,7 +132,7 @@ function makeAinhoa() {
 }
 
 /* ---------- Lea ---------- */
-function makeLea() {
+export function makeLea() {
   const fur = '#b56a30', light = '#f3e4cf', b = {body: [null, [0, .42, 0]], neck: ['body', [0, .5, .2]], head: ['neck', [0, .66, .31]], tail1: ['body', [0, .48, -.27]], tail2: ['tail1', [0, .53, -.39]], tail3: ['tail2', [0, .61, -.47]]};
   for (const [n, x, z] of [['FL', .065, .17], ['FR', -.065, .17], ['BL', .07, -.2], ['BR', -.07, -.2]]) { const front = n[0] === 'F'; b['up' + n] = ['body', [x, .4, z]]; b['lo' + n] = ['up' + n, [x, .22, z + (front ? -.01 : -.05)]]; b['paw' + n] = ['lo' + n, [x, .035, z + .0]]; }
   const body = createBody(b), R = (c, a, bb, w, t = fur, dir) => ({c, a, b: bb, w: typeof w === 'string' ? [[w, 1]] : w, t, dir}), Z = new Vector3(0, 0, 1);
