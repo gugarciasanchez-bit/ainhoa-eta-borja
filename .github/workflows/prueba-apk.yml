@@ -1,0 +1,36 @@
+name: Prueba temporal de la APK
+on:
+  push:
+    branches: [claude/project-thread-8hkpaw]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq aapt apksigner zipalign dalvik-exchange libandroid-23-java imagemagick
+          sudo apt-get install -yq openjdk-21-jdk-headless
+          herramientas/apk/generar.sh --pruebas
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          cd prueba-apk && npm init -y >/dev/null && npm i playwright@1.56 >/dev/null
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
+          script: cd prueba-apk && node prueba.js ${{ matrix.api }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-${{ matrix.api }}
+          path: prueba-apk/salida
