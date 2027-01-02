@@ -561,108 +561,6 @@ async function adminCapsula(db) {
   return reply2({ apertura: capsulaApertura, mensajes: results });
 }
 
-// El ramo: clasificación del juego. Jugar es libre; para guardar la puntuación hace falta haber rellenado Confirmar.
-// Cada invitado tiene una fila, con su mejor partida y el apodo que elija. La web solo enseña el apodo.
-// La hora de salida y el resultado viajan firmados, así no hace falta guardar nada de quien juega sin confirmar.
-var ramoReady = false;
-async function ensureRamoTable(db) {
-  if (ramoReady) return;
-  await db.prepare(`CREATE TABLE IF NOT EXISTS ramo_puntos (
-    guest_key TEXT PRIMARY KEY, nombre TEXT NOT NULL, apodo TEXT NOT NULL, apodo_key TEXT NOT NULL UNIQUE,
-    puntos INTEGER NOT NULL, partida TEXT NOT NULL UNIQUE, creado INTEGER NOT NULL)`).run();
-  ramoReady = true;
-}
-// Lo máximo que se puede sacar en ese tiempo. El ritmo es el de herramientas/ramo-3d/reglas.js.
-function ramoMaximo(seconds) {
-  let next = 1.5, total = 0;
-  for (let n = 0; next + Math.max(0.78, 1.7 * 0.945 ** n) <= seconds; n++) {
-    total += n > 5 ? 30 : 15;
-    next += Math.max(0.42, 0.52 - n * 0.001, 1.7 * 0.915 ** n);
-  }
-  return total;
-}
-async function ramoSign(env, purpose, text) {
-  return b64u.encode(await hmac(utf8("ramo:" + env.RSVP_SECRET), utf8(purpose + ":" + text)));
-}
-async function ramoOpen(env, purpose, value) {
-  if (typeof value !== "string" || value.length > 200) return null;
-  const cut = value.lastIndexOf(".");
-  if (cut < 1 || value.slice(cut + 1) !== await ramoSign(env, purpose, value.slice(0, cut))) return null;
-  return value.slice(0, cut).split(".");
-}
-async function ramo(request, url, env) {
-  const db = env.DB;
-  const route = url.pathname.slice("/api/ramo/".length);
-  try {
-    await ensureRamoTable(db);
-    const guest = await getGuestAttendance(request, db);
-    const guestKey = guest ? attendancePhoneKey(guest.phone) : "";
-    const mine = () => guest ? db.prepare("SELECT apodo,puntos FROM ramo_puntos WHERE guest_key=?").bind(guestKey).first() : null;
-    if (request.method === "GET") {
-      if (route === "clasificacion") {
-        const { results } = await db.prepare("SELECT apodo,puntos,guest_key FROM ramo_puntos ORDER BY puntos DESC,creado LIMIT 50").all();
-        return reply2({ ranking: results.map((row) => ({ apodo: row.apodo, puntos: row.puntos, yo: !!guest && row.guest_key === guestKey })) });
-      }
-      if (route === "yo") {
-        const row = await mine();
-        return reply2({ guest: !!guest, apodo: row?.apodo ?? "", puntos: row?.puntos ?? 0 });
-      }
-      return reply2({ ok: false }, 404);
-    }
-    if (request.method !== "POST") return reply2({ ok: false }, 405);
-    if (request.headers.get("Origin") !== url.origin) return reply2({ ok: false }, 403);
-    if (!env.RSVP_SECRET) return reply2({ ok: false }, 503);
-    const input = await readJSON(request, 1024);
-    const now = Date.now();
-    if (route === "inicio") {
-      const text = `${now}.${crypto.randomUUID()}`;
-      return reply2({ ticket: `${text}.${await ramoSign(env, "inicio", text)}` });
-    }
-    if (route === "fin") {
-      const ticket = await ramoOpen(env, "inicio", input?.ticket);
-      const puntos = input?.puntos;
-      const elapsed = ticket ? (now - Number(ticket[0])) / 1e3 : -1;
-      if (!Number.isSafeInteger(puntos) || puntos < 1 || puntos % 5 || elapsed < 0 || elapsed > 6 * 3600 || puntos > ramoMaximo(elapsed + 5)) return reply2({ ok: false }, 400);
-      const text = `${ticket[1]}.${puntos}`;
-      const row = await mine();
-      return reply2({ result: `${text}.${await ramoSign(env, "fin", text)}`, guest: !!guest, apodo: row?.apodo ?? "", puntos: row?.puntos ?? 0 });
-    }
-    if (route === "guardar") {
-      const result = await ramoOpen(env, "fin", input?.result);
-      const apodo = typeof input?.apodo === "string" ? input.apodo.normalize("NFC").replace(/[\p{C}\p{Z}]+/gu, " ").trim() : "";
-      const apodoKey = apodo.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-      if (!result || !apodoKey || apodo.length > 20) return reply2({ ok: false }, 400);
-      if (!guest) return reply2({ ok: false }, 403);
-      const taken = await db.prepare("SELECT 1 AS x FROM ramo_puntos WHERE apodo_key=? AND guest_key!=?").bind(apodoKey, guestKey).first();
-      if (taken) return reply2({ ok: false, reason: "apodo" }, 409);
-      const used = await db.prepare("SELECT 1 AS x FROM ramo_puntos WHERE partida=? AND guest_key!=?").bind(result[0], guestKey).first();
-      if (used) return reply2({ ok: false }, 409);
-      const puntos = Number(result[1]);
-      await db.prepare(`INSERT INTO ramo_puntos (guest_key,nombre,apodo,apodo_key,puntos,partida,creado) VALUES (?,?,?,?,?,?,?)
-        ON CONFLICT(guest_key) DO UPDATE SET nombre=excluded.nombre,apodo=excluded.apodo,apodo_key=excluded.apodo_key,puntos=excluded.puntos,partida=excluded.partida,creado=excluded.creado
-        WHERE excluded.puntos>ramo_puntos.puntos`).bind(guestKey, guest.name, apodo, apodoKey, puntos, result[0], now).run();
-      const puesto = await db.prepare(`SELECT COUNT(*)+1 AS n FROM ramo_puntos AS otro, ramo_puntos AS yo
-        WHERE yo.guest_key=? AND (otro.puntos>yo.puntos OR otro.puntos=yo.puntos AND otro.creado<yo.creado)`).bind(guestKey).first("n");
-      return reply2({ ok: true, puesto });
-    }
-    return reply2({ ok: false }, 404);
-  } catch (error) {
-    return reply2({ ok: false }, error instanceof RangeError ? 413 : error instanceof SyntaxError ? 400 : 500);
-  }
-}
-async function adminRamo(request, db) {
-  await ensureRamoTable(db);
-  if (request.method === "GET") {
-    const { results } = await db.prepare("SELECT apodo,nombre,puntos,creado,partida FROM ramo_puntos ORDER BY puntos DESC,creado").all();
-    return reply2({ puntuaciones: results });
-  }
-  if (request.method !== "DELETE") return reply2({ ok: false }, 405);
-  const partida = (await readJSON(request, 1024))?.partida;
-  if (typeof partida !== "string") return reply2({ ok: false }, 400);
-  const row = await db.prepare("DELETE FROM ramo_puntos WHERE partida=? RETURNING apodo").bind(partida).first();
-  return reply2({ ok: !!row }, row ? 200 : 404);
-}
-
 // ../export/Codigo/worker/admin.js
 var headers2 = { "Cache-Control": "no-store" };
 var reply2 = (data, status = 200) => Response.json(data, { status, headers: headers2 });
@@ -719,8 +617,7 @@ async function resetInvitations(request, env) {
       "abstagram_profiles"
     ];
     await ensurePushTable(db);
-    await ensureRamoTable(db);
-    tables.push("push_subscriptions", "ramo_puntos");
+    tables.push("push_subscriptions");
     await db.batch([
       ...tables.map((table) => db.prepare("DELETE FROM " + table)),
       db.prepare("UPDATE wedding_reset SET last_reset=? WHERE id=1").bind(started)
@@ -755,7 +652,6 @@ async function administer(request, url, env) {
     if (path.startsWith("programados")) { const r = await programados(request, url, env, path); if (r) return r; }
     if (path.startsWith("galeria")) { const r = await adminGaleria(request, url, env, path); if (r) return r; }
     if (path === "capsula" && request.method === "GET") return await adminCapsula(db);
-    if (path === "ramo") return await adminRamo(request, db);
     if (path === "confirmations" && ["GET", "DELETE"].includes(request.method)) {
       const deleting = request.method === "DELETE";
       const revision = deleting ? (await readJSON(request, 1024))?.revision : void 0;
@@ -835,7 +731,7 @@ function busDetails(attendance, env) {
 var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const guestWrite = request.method !== "GET" && request.method !== "HEAD" && (url.pathname === "/api/confirmacion" || url.pathname === "/api/ramo/guardar" || url.pathname.startsWith("/api/quiz/"));
+    const guestWrite = request.method !== "GET" && request.method !== "HEAD" && (url.pathname === "/api/confirmacion" || url.pathname.startsWith("/api/quiz/"));
     const requestStarted = Date.now();
     if (guestWrite) {
       try {
@@ -850,7 +746,6 @@ var index_default = {
     if (url.pathname === "/api/notificaciones" || url.pathname.startsWith("/api/notificaciones/")) return notifications(request, url, env);
     if (url.pathname === "/api/cron/avisos" && request.method === "POST") return runProgramados(request, env);
     if (url.pathname === "/api/galeria" || url.pathname.startsWith("/api/galeria/")) return galeria(request, url, env);
-    if (url.pathname.startsWith("/api/ramo/")) return ramo(request, url, env);
     if (url.pathname === "/api/capsula") return capsula(request, url, env.DB);
     if (url.pathname.startsWith("/videos/instalar/") && request.headers.has("Range")) return videoRange(request, env);
     if (url.pathname !== "/api/confirmacion") return env.ASSETS.fetch(request);
