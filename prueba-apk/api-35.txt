@@ -1,0 +1,31 @@
+instalar Performing Streamed Install
+Success
+red tras 0
+red PING ainhoa-eta-borja.pages.dev (172.66.44.203) 56(84) bytes of data.
+64 bytes from 172.66.44.203: icmp_seq=1 ttl=255 time=9.40 ms
+
+--- ainhoa-eta-borja.pages.dev ping statistics ---
+1 packets transmi
+errores web is configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+01-02 21:47:29.038  2781  2819 W chromium: [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-02 21:47:29.244  2781  2819 I chromium: [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+01-02 21:47:30.319  2781  2819 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-02 21:47:30.320  2781  2819 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-02 21:47:30.364  2781  2819 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+web {"ua":"Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 AinhoaBorjaApp/1","app":true,"h":778,"w":393,"share":"function","path":"https://www.ainhoaetaborja.es/"}
+fotomaton-camara "camara ok camera2 1, facing front"
+guardar [8777890,"Row: 0 _display_name=prueba-1600.png, _size=8777890, _data=/storage/emulated/0/Pictures/Ainhoa y Borja/prueba-1600.png"]
+compartir "topResumedActivity=ActivityRecord{adaca79 u0 com.android.intentresolver/.ChooserActivityLauncher t8}"
+calendario "topResumedActivity=ActivityRecord{b453038 u0 com.google.android.calendar/.launch.oobe.WhatsNewFullScreen t8}"
+elegir-fotos "topResumedActivity=ActivityRecord{768318a u0 es.ainhoaetaborja.app/.Principal t8}"
+tras-elegir "topResumedActivity=ActivityRecord{768318a u0 es.ainhoaetaborja.app/.Principal t8}"
+telefono "topResumedActivity=ActivityRecord{768318a u0 es.ainhoaetaborja.app/.Principal t8}"
+web-externa ["topResumedActivity=ActivityRecord{768318a u0 es.ainhoaetaborja.app/.Principal t8}","https://www.ainhoaetaborja.es/contacto/"]
+atras-cierra-ventana [true,"/contacto/"]
+atras-pagina "/contacto/"
+avisos-texto true
+carrera-apaisado ["/carrera/",802,345]
+vuelta-vertical [393,778,false]
+renderer-caido ["2578","2578","topResumedActivity=ActivityRecord{768318a u0 es.ainhoaetaborja.app/.Principal t8}"]
+boton reintentar false
+cierres ninguno
