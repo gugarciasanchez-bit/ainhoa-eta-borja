@@ -67,9 +67,15 @@ Secreto necesario en GitHub (Settings › Secrets and variables › Actions):
 - La foto ocupa toda la pantalla. Un dedo desliza entre filtros, dos dedos mueven o amplían la foto y un toque esconde los botones.
 
 ## Galería
-- `public/galeria.js`: página de la galería (subida de fotos de invitados, cuadrícula de fotos cuadradas y visor con la foto entera).
-- Las fotos de invitados quedan «Por revisar» hasta que se publican en `/admin` › Galería.
-  Allí también se suben las fotos del fotógrafo, que aparecen en «Del fotógrafo».
+- `public/galeria.js`: subida de fotos, cuadrícula de fotos cuadradas y visor con la foto entera.
+- Las fotos de los invitados se publican al subirlas, sin aprobación. En `/admin` › Galería se eliminan y se suben las del fotógrafo.
+- Se ordenan solas (`readGaleriaUpload` y `galeriaBoda` en `_worker.js`):
+  - «La boda»: hechas entre el 19 de junio de 2027 a las 00:00 y el 20 a las 12:00. Van por horas; las que no traen hora, al final.
+  - «Fotos del pasado»: subidas antes de la boda, o hechas antes. Van por persona.
+  - La hora sale de la cámara (EXIF). Si la foto no la trae, de la fecha del archivo, salvo que sea posterior a la boda.
+- Cada grupo enseña unas pocas fotos, por turnos entre quienes las han subido, y el resto al pulsar «Ver las N fotos».
+- Las fotos se guardan en D1, junto a las confirmaciones (500 MB en el plan gratuito). Al llegar a 450 MB (`baseLlena`) no se admiten más.
+- La lista se guarda 20 segundos en la caché de Cloudflare.
 - Vista previa mientras está sin publicar: el modo administrador o `/galeria?vista-previa`.
 - Para publicarla: quitar `'galeria'` de `proximamente` en `public/avisos.js`.
 
