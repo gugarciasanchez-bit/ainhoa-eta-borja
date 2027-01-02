@@ -42,7 +42,7 @@ if(i===4){
     previous = data;
     summary.hidden = false;
     summary.querySelector('[data-attendance]').textContent = {yes:'Has confirmado que vienes.',no:'Has indicado que no puedes venir.',unsure:'Has indicado que todavía no lo sabes.'}[data.attendance];
-    summary.querySelector('[data-stay]').textContent = data.stay === 'yes' ? 'Has pedido alojamiento.' : 'No has pedido alojamiento.';
+    summary.querySelector('[data-stay]').textContent = data.stay === 'yes' ? 'Nos has pedido que te busquemos un hotel o una casa de alquiler.' : 'No nos has pedido que te busquemos alojamiento.';
     const busStatus = summary.querySelector('[data-bus]');
     busStatus.textContent = data.bus === 'yes' ? 'Has pedido autobús.' : 'No has pedido autobús.';
     if (data.bus === 'yes' && data.attendance === 'yes') {
@@ -326,7 +326,7 @@ const privacyLink = '<p class="privacy-link"><a href="#privacidad" role="button"
 document.addEventListener('click', event => {
   if (!event.target.closest('[data-privacy]')) return;
   event.preventDefault();
-  import('/privacidad.js?v=1').then(({openPrivacy}) => openPrivacy()).catch(() => {});
+  import('/privacidad.js?v=2').then(({openPrivacy}) => openPrivacy()).catch(() => {});
 });
 
 const attendanceForm = `
@@ -356,10 +356,8 @@ const attendanceForm = `
         <label for="guest-origin">¿De dónde vienes?</label>
         <input id="guest-origin" name="origin" required>
       </div>
-      <div class="rsvp-pair">
-        ${attendanceChoices('bus', '¿Necesitas autobús?')}
-        ${attendanceChoices('stay', '¿Necesitas alojamiento?')}
-      </div>
+      ${attendanceChoices('bus', '¿Necesitas autobús?')}
+      ${attendanceChoices('stay', 'Si vienes de fuera, ¿quieres que te busquemos un hotel o una casa de alquiler por la zona?')}
     </div>
     <div class="rsvp-section">
       <div>
